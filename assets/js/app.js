@@ -274,7 +274,7 @@
   (P.proceso || []).forEach((etapa, i) => {
     const ids = [].concat(etapa.visores || [], etapa.visor || []).filter((id) => porId[id]);
     const conMiniatura = ids.filter((id) => porId[id].miniatura);
-    const destacada = !!etapa.video || conMiniatura.length > 0;
+    const destacada = conMiniatura.length > 0;   // las etapas sin imagen (como referencias) van en formato de fila
 
     const li = el("li", `etapa etapa--${etapa.estado || "pendiente"}${destacada ? " etapa--destacada" : ""}`);
     const num = el("span", "etapa__numero", String(i + 1).padStart(2, "0"));
@@ -308,23 +308,6 @@
           video.play().catch(() => {});
           return () => { video.pause(); video.remove(); };
         });
-
-      // Lado derecho: vista previa difuminada que invita a abrir las referencias
-      medio = el("div", "etapa__medio etapa__medio--referencias");
-      const previa = el("button", "previa-referencias");
-      previa.type = "button";
-      previa.setAttribute("aria-label", "Ver referencias");
-      if (etapa.video.poster) {
-        const ip = el("img");
-        ip.src = etapa.video.poster;
-        ip.alt = "";
-        previa.append(ip);
-      }
-      const icono = el("span", "previa-referencias__icono");
-      icono.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-      previa.append(icono, el("span", "previa-referencias__texto", "Ver referencias"));
-      previa.addEventListener("click", verReferencias);
-      medio.append(previa);
 
       const boton = el("button", "boton boton--lleno etapa__accion");
       boton.type = "button";

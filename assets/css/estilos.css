@@ -1352,3 +1352,8 @@ body.cargando { overflow: hidden; }
 @media (max-width: 900px) {
   .etapa__medio--referencias { height: 56vw; max-height: 360px; }
 }
+
+
+/* Etapa de referencias en formato de fila: el texto largo con más aire */
+.etapa:not(.etapa--destacada) .etapa__texto { font-size: 16px; line-height: 1.65; }
+.etapa:not(.etapa--destacada) .etapa__acciones { margin-top: 20px; }
