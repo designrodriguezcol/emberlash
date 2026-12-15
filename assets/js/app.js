@@ -114,13 +114,15 @@
       maxEscala: 1,          // nunca más grande que el fotograma real
       alAmpliar: () => verVisorCompleto(vPortada)
     }));
-    // En pantallas anchas: de los muslos para arriba; en celular: cuerpo entero
+    // En pantallas anchas: de los muslos para arriba; en celular: más cerrado, sin los brazos
     const ancha = window.matchMedia("(min-width: 901px)");
     const encuadre = () => {
-      visorPortada.op.recorte = ancha.matches ? P.portadaRecorte : null;
-      visorPortada.op.alinear = ancha.matches ? "abajo" : null;
-      visorPortada.op.desvanecer = ancha.matches ? { izquierda: 0.16, abajo: 0.18 } : null;
-      visorPortada.gradIzq = visorPortada.gradAbajo = null;
+      visorPortada.op.recorte = ancha.matches ? P.portadaRecorte : P.portadaRecorteMovil || null;
+      visorPortada.op.alinear = "abajo";
+      visorPortada.op.desvanecer = ancha.matches
+        ? { izquierda: 0.16, abajo: 0.18 }
+        : { izquierda: 0.1, derecha: 0.1, abajo: 0.34 };   // en celular el texto va encima de la parte baja
+      visorPortada.gradIzq = visorPortada.gradDer = visorPortada.gradAbajo = null;
       visorPortada.rehacerCopias();
       visorPortada.sucio = true;
     };

@@ -448,6 +448,16 @@
           ctx.fillStyle = this.gradIzq.g;
           ctx.fillRect(0, 0, w, h);
         }
+        if (dv.derecha) {
+          if (!this.gradDer || this.gradDer.w !== w) {
+            const g = ctx.createLinearGradient(w * (1 - dv.derecha), 0, w, 0);
+            g.addColorStop(0, "rgba(0,0,0,1)");
+            g.addColorStop(1, "rgba(0,0,0,0)");
+            this.gradDer = { g, w };
+          }
+          ctx.fillStyle = this.gradDer.g;
+          ctx.fillRect(0, 0, w, h);
+        }
         if (dv.abajo) {
           if (!this.gradAbajo || this.gradAbajo.h !== h) {
             const g = ctx.createLinearGradient(0, h * (1 - dv.abajo), 0, h);

@@ -59,6 +59,8 @@ window.PROYECTO = {
   visorPortada: "render-final",
   // Encuadre de la portada: de los muslos para arriba (píxeles del fotograma de 1348 × 1800)
   portadaRecorte: { x: 0, y: 140, ancho: 1348, alto: 980 },
+  // En celular: más cerrado, de los muslos para arriba y sin los brazos, para que el modelo se vea grande
+  portadaRecorteMovil: { x: 300, y: 40, ancho: 748, alto: 1080 },
 
   // Visores 360°, en el orden del proceso.
   // carpeta: dónde están los fotogramas 0_0 … 0_(cantidad-1)
