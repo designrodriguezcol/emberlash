@@ -125,6 +125,117 @@
     encuadre();
   }
 
+  // ---------- Persiana diagonal entre dos imágenes ----------
+  // Se mueve con el mouse (al pasar), con el dedo (arrastrando) o con las flechas del teclado,
+  // y cuando nadie la toca va y viene sola entre las dos fases.
+  function crearComparador(va, vb) {
+    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const caja = el("div", "comparador");
+    caja.tabIndex = 0;
+    caja.setAttribute("role", "slider");
+    caja.setAttribute("aria-label", `Comparar ${va.titulo} y ${vb.titulo}`);
+    caja.setAttribute("aria-valuemin", "0");
+    caja.setAttribute("aria-valuemax", "100");
+
+    const imgA = el("img", "comparador__a");
+    imgA.src = va.miniatura; imgA.alt = va.titulo; imgA.width = 1025; imgA.height = 740;
+    const imgB = el("img", "comparador__b");
+    imgB.src = vb.miniatura; imgB.alt = vb.titulo; imgB.width = 1025; imgB.height = 740;
+
+    const linea = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    linea.setAttribute("class", "comparador__linea");
+    linea.setAttribute("viewBox", "0 0 100 100");
+    linea.setAttribute("preserveAspectRatio", "none");
+    linea.setAttribute("aria-hidden", "true");
+    linea.innerHTML = '<line x1="50" y1="0" x2="50" y2="100"/>';
+    const l = linea.querySelector("line");
+
+    const perilla = el("span", "comparador__perilla");
+    perilla.setAttribute("aria-hidden", "true");
+    perilla.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>';
+
+    const etA = el("span", "comparador__etiqueta comparador__etiqueta--a", va.titulo.split("·").pop().trim());
+    const etB = el("span", "comparador__etiqueta comparador__etiqueta--b", vb.titulo.split("·").pop().trim());
+
+    caja.append(imgA, imgB, linea, perilla, etA, etB);
+
+    const INCL = 0.16;          // inclinación: cuánto se desplaza la línea entre arriba y abajo (fracción del ancho)
+    let p = 0.5;                // posición de la persiana (0 = todo fase 2, 1 = todo fase 1)
+    let ultimo = -Infinity;     // última interacción
+    let arrastrando = false;
+
+    const pintar = () => {
+      const arriba = (p + INCL / 2) * 100;
+      const abajo = (p - INCL / 2) * 100;
+      imgB.style.clipPath = `polygon(${arriba}% 0, 100% 0, 100% 100%, ${abajo}% 100%)`;
+      l.setAttribute("x1", arriba); l.setAttribute("x2", abajo);
+      perilla.style.left = `${p * 100}%`;
+      etA.style.opacity = p > 0.18 ? 1 : 0;
+      etB.style.opacity = p < 0.82 ? 1 : 0;
+      caja.setAttribute("aria-valuenow", Math.round(p * 100));
+      caja.setAttribute("aria-valuetext", p >= 0.5 ? `Se ve más ${va.titulo}` : `Se ve más ${vb.titulo}`);
+    };
+
+    const desdeEvento = (e) => {
+      const r = caja.getBoundingClientRect();
+      // la línea es diagonal: se corrige según la altura del puntero
+      const fy = (e.clientY - r.top) / r.height;
+      const fx = (e.clientX - r.left) / r.width + (fy - 0.5) * INCL;
+      p = Math.min(Math.max(fx, 0), 1);
+      ultimo = performance.now();
+      pintar();
+    };
+
+    caja.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse" || arrastrando) desdeEvento(e);
+    });
+    caja.addEventListener("pointerdown", (e) => {
+      arrastrando = true;
+      caja.setPointerCapture(e.pointerId);
+      desdeEvento(e);
+    });
+    const soltar = () => { arrastrando = false; ultimo = performance.now(); };
+    caja.addEventListener("pointerup", soltar);
+    caja.addEventListener("pointercancel", soltar);
+    caja.addEventListener("pointerleave", () => { ultimo = performance.now(); });
+    caja.addEventListener("keydown", (e) => {
+      const paso = e.shiftKey ? 0.1 : 0.03;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") p = Math.max(0, p - paso);
+      else if (e.key === "ArrowRight" || e.key === "ArrowUp") p = Math.min(1, p + paso);
+      else if (e.key === "Home") p = 0;
+      else if (e.key === "End") p = 1;
+      else return;
+      e.preventDefault();
+      ultimo = performance.now();
+      pintar();
+    });
+
+    // Movimiento automático: va y viene con pausas en cada fase, solo cuando se ve en pantalla
+    let visible = false;
+    new IntersectionObserver(([en]) => (visible = en.isIntersecting), { threshold: 0.2 }).observe(caja);
+    const CICLO = 9000;  // ms para ir y volver
+    let fase = 0, prev = performance.now();
+    const suave = (x) => x * x * (3 - 2 * x);
+    const ciclo = (t) => {
+      const dt = t - prev; prev = t;
+      if (visible && !quieto && !arrastrando && t - ultimo > 2500) {
+        fase = (fase + dt / CICLO) % 1;
+        // ida y vuelta con pausas: 0–0.15 quieto, 0.15–0.5 avanza, 0.5–0.65 quieto, 0.65–1 regresa
+        let objetivo;
+        if (fase < 0.15) objetivo = 0.88;
+        else if (fase < 0.5) objetivo = 0.88 - 0.76 * suave((fase - 0.15) / 0.35);
+        else if (fase < 0.65) objetivo = 0.12;
+        else objetivo = 0.12 + 0.76 * suave((fase - 0.65) / 0.35);
+        p += (objetivo - p) * Math.min(1, dt / 160);   // transición suave al retomar
+        pintar();
+      }
+      requestAnimationFrame(ciclo);
+    };
+    pintar();
+    requestAnimationFrame(ciclo);
+    return caja;
+  }
+
   // Proceso
   const lista = document.getElementById("lista-proceso");
   const etiquetas = { listo: "Listo", "en-progreso": "En progreso", pendiente: "Próximamente" };
@@ -178,8 +289,25 @@
       }, { threshold: 0.15 }).observe(medio);
     }
 
+    // Persiana diagonal entre dos fases (centro → derecha)
+    if (!etapa.video && etapa.comparar && conMiniatura.length >= 2) {
+      const [va, vb] = conMiniatura.slice(-2).map((id) => porId[id]);
+      medio = el("div", "etapa__medio etapa__medio--comparar");
+      medio.append(crearComparador(va, vb));
+      const acciones = el("div", "etapa__acciones");
+      [va, vb].forEach((v, k) => {
+        const b = el("button", `boton ${k === 1 ? "boton--lleno " : ""}etapa__accion`);
+        b.type = "button";
+        b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg><span>Girar ${v.titulo.split("·").pop().trim()}</span>`;
+        b.setAttribute("aria-label", `Girar el modelo — ${v.titulo}`);
+        b.addEventListener("click", () => verVisorCompleto(v));
+        acciones.append(b);
+      });
+      contenido.append(acciones);
+    }
+
     // Imagen grande del fotograma 37 (centro → derecha)
-    if (!etapa.video && conMiniatura.length) {
+    else if (!etapa.video && conMiniatura.length) {
       medio = el("div", "etapa__medio");
       let actual = porId[conMiniatura[conMiniatura.length - 1]]; // la fase más reciente
       const im = el("img");

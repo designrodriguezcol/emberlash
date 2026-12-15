@@ -144,7 +144,8 @@ window.PROYECTO = {
       estado: "listo",                   // "pendiente" | "en-progreso" | "listo"
       descripcion: "El esculpido se trabajó en dos fases. Fase 1: cuerpo base, con la anatomía y los volúmenes principales. Fase 2: esculpido final, con el cabello, el arnés, las hombreras y los accesorios.",
       imagenes: [],
-      visores: ["esculpido-fase-1", "esculpido-fase-2"]
+      visores: ["esculpido-fase-1", "esculpido-fase-2"],
+      comparar: true                     // persiana diagonal entre la fase 1 y la fase 2
     },
     { titulo: "Retopología y UVs", estado: "pendiente", descripcion: "", imagenes: [] },
     { titulo: "Texturizado y materiales", estado: "pendiente", descripcion: "", imagenes: [] },
