@@ -109,7 +109,7 @@
   // Portada: visor principal con brasas
   const vPortada = porId[P.visorPortada] || visores[visores.length - 1];
   if (vPortada) {
-    const visorPortada = new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
+    var visorPortada = new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
       brasas: true,
       maxEscala: 1,          // nunca más grande que el fotograma real
       alAmpliar: () => verVisorCompleto(vPortada)
@@ -315,7 +315,6 @@
       let actual = porId[conMiniatura[conMiniatura.length - 1]]; // la fase más reciente
       const im = el("img");
       im.alt = `${etapa.titulo} — ${actual.titulo}`;
-      im.loading = "lazy";
       im.width = 1025;
       im.height = 740;
       im.src = actual.miniatura;
@@ -510,6 +509,67 @@
   const revisarBarra = () => barra.classList.toggle("con-fondo", window.scrollY > 40);
   window.addEventListener("scroll", revisarBarra, { passive: true });
   revisarBarra();
+
+  // ---------- Botón flotante para volver arriba ----------
+  const arriba = el("button", "volver-arriba");
+  arriba.type = "button";
+  arriba.setAttribute("aria-label", "Volver arriba");
+  arriba.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  arriba.addEventListener("click", () => {
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: suave ? "smooth" : "auto" });
+    document.querySelector(".barra__marca")?.focus({ preventScroll: true });
+  });
+  document.body.append(arriba);
+  const revisarArriba = () => arriba.classList.toggle("volver-arriba--visible", window.scrollY > window.innerHeight * 0.6);
+  window.addEventListener("scroll", revisarArriba, { passive: true });
+  revisarArriba();
+
+  // ---------- Pantalla de carga: espera a que la página esté lista ----------
+  const carga = document.getElementById("carga");
+  if (carga) {
+    const inicio = performance.now();
+    const MINIMO = 1600;   // tiempo mínimo para que se vea la animación
+    const MAXIMO = 20000;  // nunca esperar más de esto
+    const porcentaje = document.getElementById("carga-porcentaje");
+    const barraCarga = carga.querySelector(".carga__barra i");
+
+    const imagenes = [...document.querySelectorAll("main img, header img, footer img")];
+    const videos = [...document.querySelectorAll("main video")];
+    let paginaCargada = document.readyState === "complete";
+    window.addEventListener("load", () => (paginaCargada = true));
+    let fuentes = !document.fonts;
+    if (document.fonts) document.fonts.ready.then(() => (fuentes = true));
+    const videoListo = (v) => v.readyState >= 3;
+
+    const progreso = () => {
+      const pImg = imagenes.length ? imagenes.filter((i) => i.complete).length / imagenes.length : 1;
+      const pVid = videos.length ? videos.filter(videoListo).length / videos.length : 1;
+      const pVisor = typeof visorPortada !== "undefined" && visorPortada ? visorPortada.cargadas / visorPortada.n : 1;
+      const pBase = (paginaCargada ? 0.5 : 0) + (fuentes ? 0.5 : 0);
+      return pVisor * 0.6 + pImg * 0.2 + pVid * 0.1 + pBase * 0.1;
+    };
+
+    let mostrado = 0;
+    const paso = () => {
+      const real = progreso();
+      mostrado += (real - mostrado) * 0.12;     // avance suave del número
+      const t = performance.now() - inicio;
+      const pct = Math.min(100, Math.round(mostrado * 100));
+      porcentaje.textContent = pct;
+      barraCarga.style.transform = `scaleX(${mostrado})`;
+      if ((real >= 0.999 && t > MINIMO && pct >= 99) || t > MAXIMO) return terminar();
+      requestAnimationFrame(paso);
+    };
+    const terminar = () => {
+      porcentaje.textContent = "100";
+      barraCarga.style.transform = "scaleX(1)";
+      carga.classList.add("carga--saliendo");
+      document.body.classList.remove("cargando");
+      setTimeout(() => carga.remove(), 900);
+    };
+    requestAnimationFrame(paso);
+  }
 
   // Regla general: todo enlace que no sea a una sección de esta misma página se abre en otra pestaña
   document.querySelectorAll("a[href]").forEach((a) => {

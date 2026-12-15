@@ -417,17 +417,20 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       const im1 = this.imgs[i1];
-      if (this.fundir && im1 && frac > 0.02 && frac < 0.98 && this.imgs[i0]) {
-        // Fundido entre los dos fotogramas vecinos: el giro se ve continuo en vez de a saltos
-        ctx.globalAlpha = 1 - frac;
+      // Fundido sutil: la mayor parte del tiempo se ve un fotograma nítido y solo en el
+      // tramo central del paso entre dos fotogramas se mezclan brevemente (suaviza el salto sin verse doble)
+      const mezcla = frac <= 0.38 ? 0 : frac >= 0.62 ? 1 : ((t) => t * t * (3 - 2 * t))((frac - 0.38) / 0.24);
+      if (this.fundir && im1 && mezcla > 0 && mezcla < 1 && this.imgs[i0]) {
+        ctx.globalAlpha = 1 - mezcla;
         pintar(i0, this.imgs[i0]);
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = frac;
+        ctx.globalAlpha = mezcla;
         pintar(i1, im1);
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
       } else {
-        pintar(frac < 0.5 || !im1 ? i0 : i1, frac < 0.5 || !im1 ? im0 : im1);
+        const cual = frac < 0.5 || !im1 ? i0 : i1;
+        pintar(cual, cual === i0 ? im0 : im1);
       }
       ctx.restore();
 

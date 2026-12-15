@@ -29,7 +29,7 @@
     document.body.append(aviso);
 
     // Bloquear el resto de la página para teclado y lectores de pantalla
-    const resto = [...document.body.children].filter((n) => n !== aviso && n.tagName !== "SCRIPT");
+    const resto = [...document.body.children].filter((n) => n !== aviso && n.tagName !== "SCRIPT" && !n.classList.contains("carga"));
     resto.forEach((n) => n.setAttribute("inert", ""));
 
     const boton = aviso.querySelector("button");

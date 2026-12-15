@@ -9,14 +9,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=29">
-  <script src="assets/js/edad.js?v=29"></script>
+  <link rel="stylesheet" href="assets/css/estilos.css?v=30">
+  <script src="assets/js/edad.js?v=30"></script>
 </head>
-<body>
+<body class="cargando">
+
+  <!-- Pantalla de carga: se quita cuando la página terminó de cargar (app.js) -->
+  <div class="carga" id="carga" role="status" aria-live="polite" aria-label="Cargando la presentación">
+    <div class="carga__contenido">
+      <img class="carga__javi" src="assets/logos/javigraphero-horizontal.svg" alt="Javigraphero">
+      <span class="carga__separador" aria-hidden="true"></span>
+      <img class="carga__academia" src="assets/logos/academy-polygonus.svg" alt="Academy by Polygonus">
+      <div class="carga__barra" aria-hidden="true"><i></i></div>
+      <p class="carga__porcentaje"><span id="carga-porcentaje">0</span>%</p>
+    </div>
+  </div>
+  <script>
+    // Seguro: si algo falla, la pantalla de carga se quita sola a los 25 s
+    setTimeout(function () { var c = document.getElementById("carga"); if (c) { c.remove(); document.body.classList.remove("cargando"); } }, 25000);
+  </script>
+  <noscript><style>.carga { display: none !important; } body.cargando { overflow: auto !important; }</style></noscript>
+
 
   <header class="barra">
     <a class="barra__marca" data-portafolio target="_blank" rel="noopener noreferrer" aria-label="Javigraphero — portafolio">
-      <img src="assets/logos/javigraphero-monograma.svg" alt="Javigraphero">
+      <img src="assets/logos/javigraphero-horizontal.svg" alt="Javigraphero" width="907" height="449">
     </a>
     <nav class="barra__nav" aria-label="Secciones">
       <a href="#proyecto">Proyecto</a>
@@ -94,8 +111,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/proyecto.js?v=29"></script>
-  <script src="assets/js/visor360.js?v=29"></script>
-  <script src="assets/js/app.js?v=29"></script>
+  <script src="assets/js/proyecto.js?v=30"></script>
+  <script src="assets/js/visor360.js?v=30"></script>
+  <script src="assets/js/app.js?v=30"></script>
 </body>
 </html>
