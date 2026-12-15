@@ -204,13 +204,7 @@ img { display: block; max-width: 100%; }
   z-index: 1;
 }
 
-.portada__escena .escenario__modelo {
-  /* se funde hacia la izquierda (texto) y hacia abajo (corte de los muslos) */
-  mask-image: linear-gradient(90deg, transparent 0%, #000 16%), linear-gradient(180deg, #000 82%, transparent 100%);
-  mask-composite: intersect;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%), linear-gradient(180deg, #000 82%, transparent 100%);
-  -webkit-mask-composite: source-in;
-}
+/* el desvanecido del visor de la portada se dibuja dentro del lienzo (visor360.js) */
 
 .portada__escena .escenario__halo { top: 42%; width: 80%; }
 
@@ -731,7 +725,6 @@ img { display: block; max-width: 100%; }
   .portada { grid-template-columns: 1fr; padding-top: 96px; height: auto; min-height: 0; }
   .portada__texto { max-width: none; }
   .portada > .portada__escena { position: relative; top: auto; left: auto; width: auto; height: min(72svh, 125vw); margin: 24px calc(-1 * clamp(20px, 5vw, 72px)) 0; }
-  .portada__escena .escenario__modelo { mask-image: none; -webkit-mask-image: none; }
   .barra__nav { display: none; }
   .barra__portafolio { margin-left: auto; }
   .proyecto { grid-template-columns: 1fr; }
@@ -764,8 +757,7 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
   flex-direction: column;
   background:
     radial-gradient(55% 65% at 50% 52%, rgba(255, 90, 31, 0.14), transparent 70%),
-    rgba(6, 6, 8, 0.96);
-  backdrop-filter: blur(10px);
+    #060608;
   opacity: 0;
   transition: opacity 0.25s;
 }

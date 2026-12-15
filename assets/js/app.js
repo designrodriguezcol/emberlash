@@ -119,6 +119,9 @@
     const encuadre = () => {
       visorPortada.op.recorte = ancha.matches ? P.portadaRecorte : null;
       visorPortada.op.alinear = ancha.matches ? "abajo" : null;
+      visorPortada.op.desvanecer = ancha.matches ? { izquierda: 0.16, abajo: 0.18 } : null;
+      visorPortada.gradIzq = visorPortada.gradAbajo = null;
+      visorPortada.rehacerCopias();
       visorPortada.sucio = true;
     };
     ancha.addEventListener("change", encuadre);

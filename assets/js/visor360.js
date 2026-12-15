@@ -16,6 +16,22 @@
 
   const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Cola compartida por todos los visores: las copias reducidas se preparan de a una,
+  // en los ratos libres, para que la página nunca se congele mientras cargan.
+  const cola = [];
+  let ocupada = false;
+  const libre = window.requestIdleCallback || ((f) => setTimeout(f, 16));
+  function encolar(tarea) {
+    cola.push(tarea);
+    if (!ocupada) siguiente();
+  }
+  function siguiente() {
+    const t = cola.shift();
+    if (!t) { ocupada = false; return; }
+    ocupada = true;
+    libre(() => t().catch(() => {}).then(siguiente), { timeout: 200 });
+  }
+
   class Visor360 {
     constructor(raiz, op) {
       this.op = Object.assign(
@@ -89,6 +105,8 @@
       this.vivo = false;
       this.observadores.forEach((o) => o.disconnect());
       this.imgs = [];
+      (this.copias || []).forEach((c) => c && c.close && c.close());
+      this.copias = [];
       this.raiz.innerHTML = "";
     }
 
@@ -107,15 +125,59 @@
         const im = new Image();
         im.decoding = "async";
         im.onload = () => {
-          this.imgs[i] = im;
-          this.cargadas++;
-          this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
-          this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
-          if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
-          this.sucio = true;
+          // decodificar fuera del hilo principal antes de usarla, para que el primer dibujo no tironee
+          const listo = () => {
+            if (!this.vivo) return;
+            this.imgs[i] = im;
+            this.cargadas++;
+            this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
+            this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
+            if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
+            this.prepararCopia(i);
+            this.sucio = true;
+          };
+          (im.decode ? im.decode() : Promise.resolve()).then(listo, listo);
         };
         im.src = this.ruta(i);
       });
+    }
+
+    // Tamaño (en píxeles del dispositivo) al que se dibuja el modelo sin zoom
+    medidaDibujo() {
+      const rc = this.op.recorte || { x: 0, y: 0, ancho: this.op.ancho, alto: this.op.alto };
+      const esc = Math.min(this.w / rc.ancho, this.h / rc.alto, this.op.maxEscala || Infinity);
+      const dpr = this.dpr || 1;
+      return { rc, ancho: Math.max(1, Math.round(rc.ancho * esc * dpr)), alto: Math.max(1, Math.round(rc.alto * esc * dpr)) };
+    }
+
+    // Copia ya recortada y reducida al tamaño en pantalla: dibujarla cuesta muy poco
+    prepararCopia(i) {
+      if (!window.createImageBitmap || !this.imgs[i] || !this.w) return;
+      const m = this.medidaDibujo();
+      const clave = `${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto},${m.ancho}x${m.alto}`;
+      if (this.claveCopias !== clave) {
+        (this.copias || []).forEach((c) => c && c.close && c.close());
+        this.copias = new Array(this.n);
+        this.claveCopias = clave;
+      }
+      const generacion = clave;
+      encolar(() => {
+        if (!this.vivo || this.claveCopias !== generacion || !this.imgs[i]) return Promise.resolve();
+        return createImageBitmap(this.imgs[i], m.rc.x, m.rc.y, m.rc.ancho, m.rc.alto, {
+          resizeWidth: m.ancho, resizeHeight: m.alto, resizeQuality: "high"
+        }).then((bmp) => {
+          if (!this.vivo || this.claveCopias !== generacion) return bmp.close && bmp.close();
+          this.copias[i] = bmp;
+          this.sucio = true;
+        });
+      });
+    }
+
+    rehacerCopias() {
+      clearTimeout(this.esperaCopias);
+      this.esperaCopias = setTimeout(() => {
+        for (let i = 0; i < this.n; i++) if (this.imgs[i]) this.prepararCopia(i);
+      }, 150);
     }
 
     ajustar() {
@@ -123,6 +185,8 @@
       const { width, height } = this.raiz.getBoundingClientRect();
       this.w = width;
       this.h = height;
+      this.dpr = dpr;
+      this.rehacerCopias();
       this.lienzo.width = Math.round(width * dpr);
       this.lienzo.height = Math.round(height * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -252,10 +316,20 @@
         } else if (!arrastrando && Math.abs(this.vel) > 0.0004) {
           this.pos += this.vel * dt;
           this.vel *= Math.pow(0.94, dt / 16);
+          this.fundir = true;
           this.sucio = true;
         } else if (!arrastrando && this.autoActivo && quieto && this.cargadas === this.n) {
           this.pos += this.op.velocidadAuto * dt * (this.op.invertir ? 1 : -1);
+          this.fundir = true;
           this.sucio = true;
+        } else if (!arrastrando) {
+          // Al detenerse, encaja suavemente en el fotograma más cercano (nunca queda una mezcla quieta)
+          const destino = Math.round(this.pos);
+          const d = destino - this.pos;
+          if (Math.abs(d) > 0.01) { this.pos += d * Math.min(1, dt / 90); this.fundir = true; this.sucio = true; }
+          else if (this.pos !== destino || this.fundir) { this.pos = destino; this.fundir = false; this.sucio = true; }
+        } else {
+          this.fundir = false;   // arrastrando: se sigue al dedo fotograma a fotograma
         }
 
         // Zoom suave
@@ -276,17 +350,21 @@
       const { ctx, w, h } = this;
       ctx.clearRect(0, 0, w, h);
 
-      const i = ((Math.round(this.pos) % this.n) + this.n) % this.n;
-      let im = this.imgs[i];
-      if (!im) {
-        // Mientras carga, mostrar el fotograma listo más cercano
-        for (let d = 1; d < this.n && !im; d++) im = this.imgs[(i + d) % this.n] || this.imgs[(i - d + this.n) % this.n];
-      }
-      // la marca mide 10% de la barra: recorre 0%–900% de su propio ancho
-      this.barra.style.transform = `translateX(${(i / (this.n - 1)) * 900}%)`;
-      if (!im) return;
+      const n = this.n;
+      const base = Math.floor(this.pos);
+      const frac = this.pos - base;
+      const i0 = ((base % n) + n) % n;
+      const i1 = (i0 + 1) % n;
+      const cerca = frac < 0.5 ? i0 : i1;
+      this.barra.style.transform = `translateX(${(cerca / (n - 1)) * 900}%)`;
 
-      // Recorte opcional del fotograma (en píxeles del fotograma original)
+      let im0 = this.imgs[i0];
+      if (!im0) {
+        // Mientras carga, mostrar el fotograma listo más cercano
+        for (let d = 1; d < n && !im0; d++) im0 = this.imgs[(i0 + d) % n] || this.imgs[(i0 - d + n) % n];
+      }
+      if (!im0) return;
+
       const rc = this.op.recorte || { x: 0, y: 0, ancho: this.op.ancho, alto: this.op.alto };
       const esc = Math.min(w / rc.ancho, h / rc.alto, this.op.maxEscala || Infinity);
       const dw = rc.ancho * esc;
@@ -294,38 +372,91 @@
       const z = this.zoomVisible || 1;
       const fx = this.foco.x * w;
       const fy = this.foco.y * h;
+      const x = (w - dw) / 2;
+      const y = this.op.alinear === "abajo" ? h - dh : (h - dh) / 2;
+
+      // Sin zoom se usan las copias reducidas (rápidas); con zoom, los originales (nítidos)
+      const usarCopias = z < 1.02 && this.copias;
+      const pintar = (i, img) => {
+        const copia = usarCopias && this.copias[i];
+        if (copia) ctx.drawImage(copia, x, y, dw, dh);
+        else ctx.drawImage(img, rc.x, rc.y, rc.ancho, rc.alto, x, y, dw, dh);
+      };
 
       ctx.save();
       ctx.translate(fx, fy);
       ctx.scale(z, z);
       ctx.translate(-fx, -fy);
 
-      const x = (w - dw) / 2;
-      const y = this.op.alinear === "abajo" ? h - dh : (h - dh) / 2;
-
       // Sombra de contacto bajo los pies (solo si los pies están dentro del recorte)
       const pies = this.op.alto * (this.op.suelo || 0.885);
       if (pies <= rc.y + rc.alto) {
         const sy = y + (pies - rc.y) * esc;
         const radio = this.op.ancho * esc * 0.28;
-        const g = ctx.createRadialGradient(w / 2, sy, 0, w / 2, sy, radio);
-        g.addColorStop(0, "rgba(0,0,0,0.55)");
-        g.addColorStop(0.5, "rgba(0,0,0,0.22)");
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.save();
-        ctx.translate(w / 2, sy);
-        ctx.scale(1, 0.16);
-        ctx.translate(-w / 2, -sy);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(w / 2, sy, radio, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        if (!this.sombra || this.sombra.r !== Math.round(radio)) {
+          // la sombra se dibuja una vez y se reutiliza
+          const c = document.createElement("canvas");
+          c.width = Math.max(2, Math.round(radio * 2));
+          c.height = Math.max(2, Math.round(radio * 0.32));
+          const g2 = c.getContext("2d");
+          g2.translate(c.width / 2, c.height / 2);
+          g2.scale(1, 0.16);
+          const g = g2.createRadialGradient(0, 0, 0, 0, 0, radio);
+          g.addColorStop(0, "rgba(0,0,0,0.55)");
+          g.addColorStop(0.5, "rgba(0,0,0,0.22)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          g2.fillStyle = g;
+          g2.beginPath();
+          g2.arc(0, 0, radio, 0, Math.PI * 2);
+          g2.fill();
+          this.sombra = { c, r: Math.round(radio) };
+        }
+        ctx.drawImage(this.sombra.c, w / 2 - this.sombra.c.width / 2, sy - this.sombra.c.height / 2);
       }
 
+      ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(im, rc.x, rc.y, rc.ancho, rc.alto, x, y, dw, dh);
+      const im1 = this.imgs[i1];
+      if (this.fundir && im1 && frac > 0.02 && frac < 0.98 && this.imgs[i0]) {
+        // Fundido entre los dos fotogramas vecinos: el giro se ve continuo en vez de a saltos
+        ctx.globalAlpha = 1 - frac;
+        pintar(i0, this.imgs[i0]);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = frac;
+        pintar(i1, im1);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      } else {
+        pintar(frac < 0.5 || !im1 ? i0 : i1, frac < 0.5 || !im1 ? im0 : im1);
+      }
       ctx.restore();
+
+      // Desvanecido hacia los bordes, hecho dentro del lienzo (más barato que una máscara CSS)
+      const dv = this.op.desvanecer;
+      if (dv) {
+        ctx.globalCompositeOperation = "destination-in";
+        if (dv.izquierda) {
+          if (!this.gradIzq || this.gradIzq.w !== w) {
+            const g = ctx.createLinearGradient(0, 0, w * dv.izquierda, 0);
+            g.addColorStop(0, "rgba(0,0,0,0)");
+            g.addColorStop(1, "rgba(0,0,0,1)");
+            this.gradIzq = { g, w };
+          }
+          ctx.fillStyle = this.gradIzq.g;
+          ctx.fillRect(0, 0, w, h);
+        }
+        if (dv.abajo) {
+          if (!this.gradAbajo || this.gradAbajo.h !== h) {
+            const g = ctx.createLinearGradient(0, h * (1 - dv.abajo), 0, h);
+            g.addColorStop(0, "rgba(0,0,0,1)");
+            g.addColorStop(1, "rgba(0,0,0,0)");
+            this.gradAbajo = { g, h };
+          }
+          ctx.fillStyle = this.gradAbajo.g;
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.globalCompositeOperation = "source-over";
+      }
     }
 
     iniciarBrasas(c) {
@@ -352,10 +483,21 @@
         vida: 0.4 + Math.random() * 0.6
       });
       const brasas = Array.from({ length: 46 }, () => nueva(true));
+      // sprite de una chispa, dibujado una sola vez
+      const chispa = document.createElement("canvas");
+      chispa.width = chispa.height = 32;
+      const cg = chispa.getContext("2d");
+      const gr = cg.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,190,120,1)");
+      gr.addColorStop(0.4, "rgba(255,90,31,0.6)");
+      gr.addColorStop(1, "rgba(255,60,20,0)");
+      cg.fillStyle = gr;
+      cg.fillRect(0, 0, 32, 32);
 
       const paso = () => {
         if (!this.vivo) return;
         if (this.visible !== false) {
+          ctx.globalAlpha = 1;
           ctx.clearRect(0, 0, W, H);
           ctx.globalCompositeOperation = "lighter";
           for (const b of brasas) {
@@ -365,14 +507,9 @@
             const alto = 1 - b.y / H;
             const a = Math.max(0, b.vida * (1 - alto * 0.9));
             if (b.y < -10 || a <= 0.01) Object.assign(b, nueva(false));
-            const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 4);
-            g.addColorStop(0, `rgba(255,190,120,${a})`);
-            g.addColorStop(0.4, `rgba(255,90,31,${a * 0.6})`);
-            g.addColorStop(1, "rgba(255,60,20,0)");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(b.x, b.y, b.r * 4, 0, Math.PI * 2);
-            ctx.fill();
+            const r4 = b.r * 4;
+            ctx.globalAlpha = a;
+            ctx.drawImage(chispa, b.x - r4, b.y - r4, r4 * 2, r4 * 2);
           }
         }
         requestAnimationFrame(paso);
