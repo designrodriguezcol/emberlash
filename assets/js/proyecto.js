@@ -11,7 +11,7 @@
 
 window.PROYECTO = {
   titulo: "Emberlash",
-  subtitulo: "Modelado de personaje 3D",
+  subtitulo: "Pipeline de personaje 3D",
   tipo: "Proyecto final de programa de arte digital para cine y videojuegos",
   anio: 2026,
 
@@ -29,7 +29,7 @@ window.PROYECTO = {
   },
 
   descripcion:
-    "Recorrido por el proceso de creación de Emberlash, desde el concepto y el blocking hasta el esculpido y el render final que se puede girar en 360°.",
+    "Recorrido por el pipeline completo de Emberlash: concepto, blocking, esculpido, retopología, texturizado, rigging, animación y render final.",
 
   // Programas usados. "icono" es la ruta del logo; "descripcion" aparece en la nube.
   herramientas: [
@@ -149,6 +149,8 @@ window.PROYECTO = {
     },
     { titulo: "Retopología y UVs", estado: "pendiente", descripcion: "", imagenes: [] },
     { titulo: "Texturizado y materiales", estado: "pendiente", descripcion: "", imagenes: [] },
+    { titulo: "Rigging", estado: "pendiente", descripcion: "", imagenes: [] },
+    { titulo: "Animación", estado: "pendiente", descripcion: "", imagenes: [] },
     {
       titulo: "Render final",
       estado: "listo",
