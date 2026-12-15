@@ -598,9 +598,10 @@
   // ---------- Compartir ----------
   // Al compartir se usa la dirección con una marca de versión: si la miniatura cambia, se sube este
   // número y las redes (sobre todo X) leen el enlace como nuevo en vez de usar su copia guardada.
-  const VERSION_COMPARTIR = 2;
-  const URL_BASE = "https://designrodriguezcol.github.io/emberlash/";
-  const URL_SITIO = `${URL_BASE}?c=${VERSION_COMPARTIR}`;
+  const VERSION_COMPARTIR = 3;
+  const URL_BASE = "https://designrodriguezcol.github.io/emberlash/";      // donde están los archivos
+  const URL_PUBLICA = "https://javigraphero.com/portfolio/emberlash/";    // la sección del portafolio
+  const URL_SITIO = `${URL_PUBLICA}?c=${VERSION_COMPARTIR}`;
   const TEXTO = `${P.titulo} · ${P.subtitulo} por ${P.autor.nombreCompleto} — ${P.academia.nombre}`;
   const IMAGEN = URL_BASE + "assets/og/emberlash-compartir.jpg";   // miniatura que muestran las redes
 
