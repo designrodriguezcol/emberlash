@@ -117,6 +117,12 @@
     observador.observe(escena);
   });
 
+  // Barra con fondo al desplazarse
+  const barra = document.querySelector(".barra");
+  const revisarBarra = () => barra.classList.toggle("con-fondo", window.scrollY > 40);
+  window.addEventListener("scroll", revisarBarra, { passive: true });
+  revisarBarra();
+
   // Regla general: todo enlace que no sea a una sección de esta misma página se abre en otra pestaña
   document.querySelectorAll("a[href]").forEach((a) => {
     if (a.getAttribute("href").startsWith("#")) return;

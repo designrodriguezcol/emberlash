@@ -10,6 +10,7 @@
   --azul-claro: #7480ff;
   --radio: 16px;
   --ancho: 1280px;
+  --ancho-max: 1920px;      /* el sitio nunca pasa del ancho de una pantalla 1920 */
   --sans: "Space Grotesk", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
 }
@@ -45,16 +46,30 @@ img { display: block; max-width: 100%; }
 /* ---------- Barra superior ---------- */
 .barra {
   position: fixed;
-  inset: 0 0 auto 0;
+  top: 0;
+  left: 50%;
+  width: min(100%, var(--ancho-max));
+  transform: translateX(-50%);
   z-index: 50;
   display: flex;
   align-items: center;
   gap: 32px;
   padding: 14px clamp(20px, 4vw, 48px);
   background: linear-gradient(rgba(8, 8, 10, 0.85), rgba(8, 8, 10, 0));
+  transition: background 0.3s, backdrop-filter 0.3s, border-color 0.3s;
+  border-bottom: 1px solid transparent;
 }
 
-.barra__marca img { height: 54px; width: auto; transition: transform 0.25s, filter 0.25s; }
+.barra.con-fondo {
+  background: rgba(8, 8, 10, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom-color: var(--linea);
+}
+
+.barra.con-fondo .barra__marca img { height: 44px; }
+
+.barra__marca img { height: 54px; width: auto; transition: transform 0.25s, filter 0.25s, height 0.3s; }
 
 .barra__marca:hover img { transform: translateY(-2px); filter: drop-shadow(0 0 12px rgba(255, 90, 31, 0.6)); }
 
@@ -88,17 +103,29 @@ img { display: block; max-width: 100%; }
 /* ---------- Portada ---------- */
 .portada {
   position: relative;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
   min-height: 100svh;
+  max-height: 1200px;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
   padding: 90px clamp(20px, 5vw, 72px) 40px;
   overflow: hidden;
   isolation: isolate;
+}
+
+/* resplandor cálido: se desvanece hacia los lados para no marcar el borde en pantallas anchas */
+.portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
   background:
     radial-gradient(60% 70% at 70% 55%, rgba(255, 90, 31, 0.16), transparent 70%),
-    radial-gradient(40% 50% at 70% 95%, rgba(255, 60, 20, 0.12), transparent 70%),
-    linear-gradient(180deg, #0b0a0c 0%, #08080a 100%);
+    radial-gradient(40% 50% at 70% 95%, rgba(255, 60, 20, 0.12), transparent 70%);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 
 /* suelo en perspectiva */
@@ -113,8 +140,10 @@ img { display: block; max-width: 100%; }
     repeating-linear-gradient(0deg, rgba(255, 140, 90, 0.08) 0 1px, transparent 1px 80px);
   transform: perspective(500px) rotateX(62deg);
   transform-origin: bottom;
-  mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
+  mask-image: linear-gradient(to top, #000 0%, transparent 85%), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  -webkit-mask-composite: source-in;
 }
 
 .portada__texto { position: relative; z-index: 2; max-width: 600px; }
@@ -528,7 +557,14 @@ img { display: block; max-width: 100%; }
 
 .barra--flotante .barra__marca img { height: 44px; }
 
-.escena-completa { position: absolute; inset: 70px 0 0 0; }
+.escena-completa {
+  position: absolute;
+  top: 70px;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, var(--ancho-max));
+  transform: translateX(-50%);
+}
 
 /* ---------- Pie ---------- */
 .pie {
