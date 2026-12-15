@@ -25,7 +25,7 @@
           sensibilidad: 6,      // píxeles de arrastre por fotograma
           invertir: true,        // igual que el visor de KeyShot
           autoRotar: true,
-          velocidadAuto: 0.012,  // fotogramas por milisegundo
+          velocidadAuto: 0.016,  // fotogramas por milisegundo (una vuelta ≈ 3,75 s)
           zoomMax: 2.4,
           brasas: false,
           pantallaCompleta: null // url para el botón de pantalla completa
