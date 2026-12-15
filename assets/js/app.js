@@ -13,7 +13,7 @@
   // Campos de texto simples
   document.querySelectorAll("[data-campo]").forEach((n) => {
     const v = leer(n.dataset.campo);
-    n.textContent = Array.isArray(v) ? v.join(" · ") : v ?? "";
+    n.textContent = Array.isArray(v) ? v.map((x) => x.nombre || x).join(" · ") : v ?? "";
   });
 
   // Todos los enlaces al portafolio
@@ -31,10 +31,11 @@
   const urlCompleta = (v) => `visor.html?id=${encodeURIComponent(v.id)}`;
 
   // Portada: visor principal con brasas
-  if (visores[0]) {
-    new Visor360(document.getElementById("visor-principal"), Object.assign({}, visores[0], {
+  const vPortada = porId[P.visorPortada] || visores[visores.length - 1];
+  if (vPortada) {
+    new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
       brasas: true,
-      pantallaCompleta: urlCompleta(visores[0])
+      pantallaCompleta: urlCompleta(vPortada)
     }));
   }
 
@@ -47,7 +48,8 @@
 
     const cab = el("div", "etapa__cabecera");
     cab.append(el("h3", null, etapa.titulo));
-    cab.append(el("span", "estado", etapa.estado === "listo" ? "Listo" : "Próximamente"));
+    const etiquetas = { listo: "Listo", "en-progreso": "En progreso", pendiente: "Próximamente" };
+    cab.append(el("span", "estado", etiquetas[etapa.estado] || "Próximamente"));
     cuerpo.append(cab);
 
     if (etapa.descripcion) cuerpo.append(el("p", "etapa__texto", etapa.descripcion));
@@ -71,10 +73,15 @@
       cuerpo.append(galeria);
     }
 
-    if (etapa.visor && porId[etapa.visor]) {
-      const ir = el("a", "enlace-visor", `Girar el modelo · ${porId[etapa.visor].titulo}`);
-      ir.href = `#visor-${etapa.visor}`;
-      cuerpo.append(ir);
+    const ids = [].concat(etapa.visores || [], etapa.visor || []).filter((id) => porId[id]);
+    if (ids.length) {
+      const enlaces = el("div", "etapa__enlaces");
+      ids.forEach((id) => {
+        const ir = el("a", "enlace-visor", `Girar el modelo · ${porId[id].titulo}`);
+        ir.href = `#visor-${id}`;
+        enlaces.append(ir);
+      });
+      cuerpo.append(enlaces);
     }
 
     li.append(num, cuerpo);
@@ -116,6 +123,99 @@
     pendientes.set(escena, v);
     observador.observe(escena);
   });
+
+  // Herramientas con nube descriptiva
+  const listaH = document.getElementById("lista-herramientas");
+  if (listaH) {
+    const nube = el("div", "nube");
+    nube.id = "nube-herramienta";
+    nube.setAttribute("role", "tooltip");
+    nube.hidden = true;
+    nube.innerHTML = '<strong class="nube__titulo"></strong><p class="nube__texto"></p><span class="nube__flecha" aria-hidden="true"></span>';
+    document.body.append(nube);
+    let activo = null;
+    let fijo = false; // abierta por toque o clic: se queda hasta tocar fuera
+
+    const colocar = () => {
+      if (!activo) return;
+      const m = 12; // margen con el borde de la pantalla
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      const r = activo.getBoundingClientRect();
+      nube.style.maxWidth = `${Math.min(300, vw - m * 2)}px`;
+      nube.style.left = "0px";
+      nube.style.top = "0px";
+      const n = nube.getBoundingClientRect();
+      const centro = r.left + r.width / 2;
+      let x = Math.min(Math.max(centro - n.width / 2, m), vw - n.width - m);
+      const arriba = r.top - n.height - 12;
+      const abajo = r.bottom + 12;
+      const ponerArriba = arriba >= m || abajo + n.height > vh - m && r.top > vh - r.bottom;
+      const y = ponerArriba ? Math.max(arriba, m) : Math.min(abajo, vh - n.height - m);
+      nube.classList.toggle("nube--abajo", !ponerArriba);
+      nube.style.left = `${x}px`;
+      nube.style.top = `${y}px`;
+      nube.style.setProperty("--flecha", `${Math.min(Math.max(centro - x, 16), n.width - 16)}px`);
+    };
+
+    const abrir = (btn, porToque) => {
+      const h = P.herramientas[btn.dataset.i];
+      activo = btn;
+      fijo = !!porToque;
+      nube.querySelector(".nube__titulo").textContent = h.nombre;
+      nube.querySelector(".nube__texto").textContent = h.descripcion;
+      listaH.querySelectorAll("button").forEach((b) => b.setAttribute("aria-expanded", b === btn));
+      nube.hidden = false;
+      colocar();
+      requestAnimationFrame(() => nube.classList.add("nube--visible"));
+    };
+
+    const cerrar = () => {
+      if (!activo) return;
+      activo.setAttribute("aria-expanded", "false");
+      activo = null;
+      fijo = false;
+      nube.classList.remove("nube--visible");
+      nube.hidden = true;
+    };
+
+    (P.herramientas || []).forEach((h, i) => {
+      const li = el("li");
+      const b = el("button", "herramienta");
+      b.type = "button";
+      b.dataset.i = i;
+      b.setAttribute("aria-label", h.nombre);
+      b.setAttribute("aria-describedby", "nube-herramienta");
+      b.setAttribute("aria-expanded", "false");
+      const im = el("img");
+      im.src = h.icono;
+      im.alt = "";
+      im.width = 40;
+      im.height = 40;
+      b.append(im, el("span", "herramienta__nombre", h.nombre));
+      li.append(b);
+      listaH.append(li);
+
+      // Mouse: aparece al pasar por encima
+      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !fijo) abrir(b); });
+      b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !fijo) cerrar(); });
+      // Toque o clic: abre y se queda; tocar de nuevo la cierra
+      b.addEventListener("click", () => {
+        if (activo === b && fijo) cerrar();
+        else abrir(b, true);
+      });
+      // Teclado
+      b.addEventListener("focus", () => { if (!activo) abrir(b); });
+      b.addEventListener("blur", () => { if (!fijo) cerrar(); });
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (activo && !e.target.closest(".herramienta") && !e.target.closest(".nube")) cerrar();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
+    window.addEventListener("scroll", colocar, { passive: true });
+    window.addEventListener("resize", colocar);
+  }
 
   // Barra con fondo al desplazarse
   const barra = document.querySelector(".barra");

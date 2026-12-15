@@ -446,6 +446,94 @@ img { display: block; max-width: 100%; }
 
 .ficha a:hover { color: var(--brasa-claro); }
 
+/* Herramientas */
+.ficha__herramientas { grid-column: 1 / -1; }
+
+.herramientas {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.herramienta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.herramienta img { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; }
+
+.herramienta:hover,
+.herramienta[aria-expanded="true"] {
+  border-color: var(--brasa);
+  background: rgba(255, 90, 31, 0.1);
+  transform: translateY(-2px);
+}
+
+.herramienta:focus-visible { outline: 2px solid var(--brasa-claro); outline-offset: 2px; }
+
+/* Nube descriptiva: posición fija calculada para que nunca se salga de la pantalla */
+.nube {
+  position: fixed;
+  z-index: 100;
+  width: max-content;
+  max-width: 300px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #1b1a1f;              /* opaca para que el texto siempre se lea */
+  border: 1px solid rgba(255, 154, 92, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  color: var(--texto);
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s, transform 0.18s;
+  pointer-events: none;
+}
+
+.nube--visible { opacity: 1; transform: none; pointer-events: auto; }
+
+.nube__titulo { display: block; margin-bottom: 4px; font-size: 15px; color: var(--brasa-claro); }
+
+.nube__texto { margin: 0; color: rgba(249, 247, 255, 0.88); }
+
+.nube__flecha {
+  position: absolute;
+  left: var(--flecha, 50%);
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #1b1a1f;
+  border-right: 1px solid rgba(255, 154, 92, 0.45);
+  border-bottom: 1px solid rgba(255, 154, 92, 0.45);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.nube--abajo .nube__flecha {
+  bottom: auto;
+  top: -7px;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+@media (max-width: 480px) {
+  .nube { font-size: 15px; }
+  .herramienta { flex: 1 1 calc(50% - 10px); }
+}
+
 /* Línea de tiempo del proceso */
 .linea { list-style: none; margin: 0; padding: 0; }
 
@@ -479,6 +567,12 @@ img { display: block; max-width: 100%; }
 }
 
 .etapa--listo .estado { border-color: var(--brasa); background: var(--brasa); color: #120604; }
+
+.etapa--en-progreso .etapa__numero { color: var(--brasa-claro); }
+
+.etapa--en-progreso .estado { border-color: var(--brasa); color: var(--brasa-claro); }
+
+.etapa__enlaces { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 
 .etapa__texto { margin: 10px 0 0; color: var(--texto-suave); max-width: 64ch; }
 

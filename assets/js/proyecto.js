@@ -30,24 +30,37 @@ window.PROYECTO = {
   descripcion:
     "Recorrido por el proceso de creación de Emberlash, desde el blocking hasta el render final que se puede girar en 360°.",
 
-  herramientas: ["KeyShot"],
+  // Programas usados. "icono" es la ruta del logo; "descripcion" aparece en la nube.
+  herramientas: [
+    {
+      nombre: "ZBrush",
+      icono: "assets/logos/herramientas/zbrush.webp",
+      descripcion: "Escultura digital. Permite modelar formas orgánicas como si fuera arcilla y trabajar anatomía y detalle de alta resolución con millones de polígonos."
+    },
+    {
+      nombre: "Maya",
+      icono: "assets/logos/herramientas/maya.webp",
+      descripcion: "Software de Autodesk para modelado poligonal, retopología, UVs, rigging y animación. Prepara la malla limpia que se usa en producción."
+    },
+    {
+      nombre: "Substance 3D Painter",
+      icono: "assets/logos/herramientas/substance-painter.svg",
+      descripcion: "Texturizado 3D de Adobe. Se pinta directamente sobre el modelo con materiales PBR, capas y máscaras para lograr color, rugosidad y metal realistas."
+    },
+    {
+      nombre: "KeyShot",
+      icono: "assets/logos/herramientas/keyshot.webp",
+      descripcion: "Motor de render en tiempo real para materiales, iluminación y cámara. Con él se generó el render final y los fotogramas del visor 360°."
+    }
+  ],
 
-  // Visores 360°. El primero es el de la portada.
+  // Visor que aparece en la portada
+  visorPortada: "render-final",
+
+  // Visores 360°, en el orden del proceso.
   // carpeta: dónde están los fotogramas 0_0 … 0_(cantidad-1)
   // suelo: altura de los pies dentro del fotograma (0 arriba, 1 abajo) para la sombra
   visores: [
-    {
-      id: "render-final",
-      titulo: "Render final",
-      descripcion: "Personaje terminado con materiales y texturas.",
-      carpeta: "emberlash",
-      cantidad: 60,
-      inicio: 30,
-      ext: "png",
-      ancho: 1348,
-      alto: 1800,
-      suelo: 0.885
-    },
     {
       id: "blocking",
       titulo: "Blocking",
@@ -59,10 +72,34 @@ window.PROYECTO = {
       ancho: 1348,
       alto: 1800,
       suelo: 0.882
+    },
+    {
+      id: "esculpido-fase-1",
+      titulo: "Esculpido · Fase 1",
+      descripcion: "Esculpido del cuerpo base: anatomía y volúmenes principales.",
+      carpeta: "visores/esculpido-fase-1",
+      cantidad: 60,
+      inicio: 30,
+      ext: "webp",
+      ancho: 1348,
+      alto: 1800,
+      suelo: 0.882
+    },
+    {
+      id: "render-final",
+      titulo: "Render final",
+      descripcion: "Personaje terminado con materiales y texturas.",
+      carpeta: "emberlash",
+      cantidad: 60,
+      inicio: 30,
+      ext: "png",
+      ancho: 1348,
+      alto: 1800,
+      suelo: 0.885
     }
   ],
 
-  // Etapas del proceso. "visor" enlaza a un id de la lista de visores.
+  // Etapas del proceso. "visor" (o "visores", varios) enlaza a ids de la lista de visores.
   // "imagenes": [{ src: "proceso/archivo.png", pie: "Texto opcional" }]
   proceso: [
     { titulo: "Concepto y referencias", estado: "pendiente", descripcion: "", imagenes: [] },
@@ -73,7 +110,13 @@ window.PROYECTO = {
       imagenes: [],
       visor: "blocking"
     },
-    { titulo: "Esculpido", estado: "pendiente", descripcion: "", imagenes: [] },
+    {
+      titulo: "Esculpido",
+      estado: "en-progreso",             // "pendiente" | "en-progreso" | "listo"
+      descripcion: "El esculpido se trabaja en tres fases. Fase 1: cuerpo base, con la anatomía y los volúmenes principales.",
+      imagenes: [],
+      visores: ["esculpido-fase-1"]      // aquí se suman la fase 2 y la fase 3
+    },
     { titulo: "Retopología y UVs", estado: "pendiente", descripcion: "", imagenes: [] },
     { titulo: "Texturizado y materiales", estado: "pendiente", descripcion: "", imagenes: [] },
     {

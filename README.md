@@ -26,7 +26,10 @@ Todo se edita en `assets/js/proyecto.js`.
 
 - **Imágenes del proceso**: súbelas a `proceso/` y agrégalas en la etapa:
   `imagenes: [{ src: "proceso/blockout-01.png", pie: "Primer blockout" }]`
-- **Marcar una etapa como lista**: `estado: "listo"`.
+- **Estado de una etapa**: `estado: "pendiente"`, `"en-progreso"` o `"listo"`.
+- **Varias fases en una etapa**: `visores: ["esculpido-fase-1", "esculpido-fase-2"]`.
+- **Visor de la portada**: `visorPortada: "<id>"`.
+- **Herramientas**: cada una con `nombre`, `icono` y `descripcion` (la descripción aparece en la nube).
 - **Nuevo visor**: exporta desde KeyShotXR, convierte los fotogramas a WebP (calidad 90, alfa sin pérdida)
   y súbelos a `visores/<nombre>/` como `0_0.webp … 0_59.webp`. Agrégalo en `visores` con su `id`,
   `titulo`, `carpeta`, `cantidad`, `inicio`, `ext`, `ancho` y `alto`. Para enlazarlo desde una etapa usa `visor: "<id>"`.
