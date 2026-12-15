@@ -21,6 +21,12 @@
     a.href = P.autor.portafolio;
   });
 
+  // Carpeta de editables
+  document.querySelectorAll("[data-editables]").forEach((a) => {
+    if (P.editables) a.href = P.editables;
+    else a.remove();
+  });
+
   // Enlaces a la academia
   document.querySelectorAll("[data-academia]").forEach((a) => {
     a.href = P.academia.web;
@@ -523,6 +529,143 @@
   const revisarBarra = () => barra.classList.toggle("con-fondo", window.scrollY > 40);
   window.addEventListener("scroll", revisarBarra, { passive: true });
   revisarBarra();
+
+  // ---------- Ventana flotante pequeña (compartir, editables) ----------
+  function abrirDialogo(titulo, construir) {
+    const previo = document.activeElement;
+    const fondo = el("div", "dialogo");
+    const caja = el("div", "dialogo__caja");
+    caja.setAttribute("role", "dialog");
+    caja.setAttribute("aria-modal", "true");
+    caja.setAttribute("aria-label", titulo);
+    const cab = el("div", "dialogo__cabecera");
+    cab.append(el("h2", "dialogo__titulo", titulo));
+    const x = el("button", "modal__cerrar");
+    x.type = "button";
+    x.setAttribute("aria-label", "Cerrar");
+    x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    cab.append(x);
+    const cuerpo = el("div", "dialogo__cuerpo");
+    caja.append(cab, cuerpo);
+    fondo.append(caja);
+    document.body.append(fondo);
+    document.documentElement.classList.add("modal-abierto");
+    construir(cuerpo);
+    const enfocables = () => [...caja.querySelectorAll("button, a[href], input")].filter((n) => !n.disabled);
+    const cerrar = () => {
+      document.removeEventListener("keydown", teclas);
+      fondo.classList.remove("dialogo--visible");
+      document.documentElement.classList.remove("modal-abierto");
+      setTimeout(() => fondo.remove(), 220);
+      if (previo && previo.focus) previo.focus();
+    };
+    const teclas = (e) => {
+      if (e.key === "Escape") cerrar();
+      if (e.key === "Tab") {   // mantener el foco dentro de la ventana
+        const f = enfocables();
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    x.addEventListener("click", cerrar);
+    fondo.addEventListener("click", (e) => { if (e.target === fondo) cerrar(); });
+    document.addEventListener("keydown", teclas);
+    requestAnimationFrame(() => fondo.classList.add("dialogo--visible"));
+    x.focus();
+    return { cerrar };
+  }
+
+  // Aviso breve en la parte baja de la pantalla
+  function aviso(texto) {
+    const t = el("div", "aviso-breve", texto);
+    t.setAttribute("role", "status");
+    document.body.append(t);
+    requestAnimationFrame(() => t.classList.add("aviso-breve--visible"));
+    setTimeout(() => { t.classList.remove("aviso-breve--visible"); setTimeout(() => t.remove(), 300); }, 3200);
+  }
+
+  async function copiar(texto) {
+    try { await navigator.clipboard.writeText(texto); return true; }
+    catch (e) {
+      const a = el("textarea"); a.value = texto; a.style.position = "fixed"; a.style.opacity = "0";
+      document.body.append(a); a.select();
+      const ok = document.execCommand && document.execCommand("copy");
+      a.remove(); return !!ok;
+    }
+  }
+
+  // ---------- Compartir ----------
+  const URL_SITIO = "https://designrodriguezcol.github.io/emberlash/";
+  const TEXTO = `${P.titulo} · ${P.subtitulo} por ${P.autor.nombreCompleto} — ${P.academia.nombre}`;
+  const IMAGEN = URL_SITIO + "assets/og/emberlash-og.jpg";
+  const e = encodeURIComponent;
+  const tactilCompartir = window.matchMedia("(pointer: coarse)").matches;
+  const ICONO_CORREO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 7l8.5 6.5L20.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const ICONO_ENLACE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  const ICONO_MAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+  const marca = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${window.ICONOS_REDES[k].d}"/></svg>`;
+
+  const opcionesCompartir = [
+    { k: "whatsapp", nombre: "WhatsApp", url: `https://wa.me/?text=${e(TEXTO + " " + URL_SITIO)}` },
+    { k: "instagram", nombre: "Instagram", accion: async () => {
+        // Instagram no permite compartir enlaces desde la web: en celular se usa el menú del sistema
+        // (que incluye la app de Instagram); en computador se copia el enlace y se abre Instagram.
+        if (tactilCompartir && navigator.share) { try { await navigator.share({ title: P.titulo, text: TEXTO, url: URL_SITIO }); } catch (_) {} return; }
+        await copiar(URL_SITIO);
+        aviso("Enlace copiado. Pégalo en tu historia, publicación o mensaje de Instagram.");
+        window.open("https://www.instagram.com/", "_blank", "noopener");
+      } },
+    { k: "facebook", nombre: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${e(URL_SITIO)}` },
+    { k: "x", nombre: "X", url: `https://x.com/intent/post?text=${e(TEXTO)}&url=${e(URL_SITIO)}` },
+    { k: "threads", nombre: "Threads", url: `https://www.threads.net/intent/post?text=${e(TEXTO + " " + URL_SITIO)}` },
+    { k: "telegram", nombre: "Telegram", url: `https://t.me/share/url?url=${e(URL_SITIO)}&text=${e(TEXTO)}` },
+    { k: "pinterest", nombre: "Pinterest", url: `https://pinterest.com/pin/create/button/?url=${e(URL_SITIO)}&media=${e(IMAGEN)}&description=${e(TEXTO)}` },
+    { k: "reddit", nombre: "Reddit", url: `https://www.reddit.com/submit?url=${e(URL_SITIO)}&title=${e(TEXTO)}` },
+    { k: "bluesky", nombre: "Bluesky", url: `https://bsky.app/intent/compose?text=${e(TEXTO + " " + URL_SITIO)}` },
+    { k: "correo", nombre: "Correo", icono: ICONO_CORREO, color: "#7c86ff", url: `mailto:?subject=${e(P.titulo + " · " + P.subtitulo)}&body=${e(TEXTO + "\n\n" + URL_SITIO)}` },
+  ];
+
+  function abrirCompartir() {
+    abrirDialogo("Compartir", (cuerpo) => {
+      const rejillaRedes = el("div", "compartir");
+      opcionesCompartir.forEach((o) => {
+        const nodo = o.url ? el("a", "compartir__opcion") : el("button", "compartir__opcion");
+        if (o.url) { nodo.href = o.url; if (!o.url.startsWith("mailto:")) { nodo.target = "_blank"; nodo.rel = "noopener noreferrer"; } }
+        else { nodo.type = "button"; nodo.addEventListener("click", o.accion); }
+        const color = o.color || window.ICONOS_REDES[o.k].color;
+        nodo.style.setProperty("--marca", color === "#000000" ? "#ffffff" : color);
+        nodo.innerHTML = `<span class="compartir__icono">${o.icono || marca(o.k)}</span><span>${o.nombre}</span>`;
+        rejillaRedes.append(nodo);
+      });
+      if (navigator.share) {
+        const mas = el("button", "compartir__opcion");
+        mas.type = "button";
+        mas.style.setProperty("--marca", "#7c86ff");
+        mas.innerHTML = `<span class="compartir__icono">${ICONO_MAS}</span><span>Más</span>`;
+        mas.addEventListener("click", async () => { try { await navigator.share({ title: P.titulo, text: TEXTO, url: URL_SITIO }); } catch (_) {} });
+        rejillaRedes.append(mas);
+      }
+      // Copiar enlace
+      const fila = el("div", "compartir__enlace");
+      const campo = el("input");
+      campo.type = "text"; campo.readOnly = true; campo.value = URL_SITIO;
+      campo.setAttribute("aria-label", "Enlace de la presentación");
+      campo.addEventListener("focus", () => campo.select());
+      const bc = el("button", "boton boton--lleno");
+      bc.type = "button";
+      bc.innerHTML = `${ICONO_ENLACE}<span>Copiar</span>`;
+      bc.addEventListener("click", async () => {
+        const ok = await copiar(URL_SITIO);
+        bc.querySelector("span").textContent = ok ? "¡Copiado!" : "Cópialo manualmente";
+        setTimeout(() => (bc.querySelector("span").textContent = "Copiar"), 2200);
+      });
+      fila.append(campo, bc);
+      cuerpo.append(rejillaRedes, fila);
+    });
+  }
+
+  document.getElementById("boton-compartir")?.addEventListener("click", abrirCompartir);
 
   // ---------- Botón flotante para volver arriba ----------
   const arriba = el("button", "volver-arriba");

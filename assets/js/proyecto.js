@@ -22,6 +22,9 @@ window.PROYECTO = {
     portafolio: "https://javigraphero.com"
   },
 
+  // Carpeta con los archivos editables del proyecto (botón "Editables" de la portada)
+  editables: "https://drive.google.com/drive/folders/1M_1mIf_SETaAotJ4-FYGZhOQlt3PhinZ?usp=sharing",
+
   academia: {
     nombre: "Academy by Polygonus",
     web: "https://www.academy.polygon.us/",
