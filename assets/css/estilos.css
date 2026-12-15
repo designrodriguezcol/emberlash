@@ -1386,3 +1386,7 @@ body.cargando { overflow: hidden; }
   height: 100vh;
   pointer-events: none;
 }
+
+
+/* Aviso breve en la pista del visor (por ejemplo, al hacer zoom) */
+.escenario.mostrar-pista .escenario__pista { opacity: 1 !important; animation: none !important; }

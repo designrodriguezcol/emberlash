@@ -75,7 +75,7 @@
 
   // En pantallas táctiles las copias de pantalla completa usan algo menos de densidad para cuidar la memoria
   const tactil = window.matchMedia("(pointer: coarse)").matches;
-  const opcionesCompleta = (v) => Object.assign({}, v, { brasas: true, dprCopias: tactil ? 1.25 : 2, fijarCopias: true });
+  const opcionesCompleta = (v) => Object.assign({}, v, { brasas: true, dprCopias: tactil ? 1.25 : 2, fijarCopias: true, ruedaVertical: true });
 
   function verVisorCompleto(v) {
     abrirModal(`${P.titulo} — ${v.titulo}`, (cuerpo) => {

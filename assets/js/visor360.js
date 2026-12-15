@@ -255,7 +255,7 @@
       let arrastre = null;
 
       l.addEventListener("pointerdown", (e) => {
-        arrastre = { x: e.clientX, pos: this.pos, t: performance.now(), ultX: e.clientX };
+        arrastre = { x: e.clientX, y: e.clientY, pos: this.pos, fy: this.foco.y, t: performance.now(), ultX: e.clientX };
         this.vel = 0;
         l.setPointerCapture(e.pointerId);
         this.raiz.classList.add("arrastrando");
@@ -272,6 +272,8 @@
         arrastre.t = ahora;
         arrastre.ultX = e.clientX;
         this.pos = arrastre.pos + ((e.clientX - arrastre.x) / this.op.sensibilidad) * signo;
+        // Con zoom, el movimiento vertical sube o baja la vista
+        if (this.zoom > 1.02) this.desplazarVertical(arrastre.fy, e.clientY - arrastre.y);
         this.sucio = true;
         this.interactuar();
       });
@@ -296,7 +298,15 @@
       l.addEventListener(
         "wheel",
         (e) => {
-          if (!(e.ctrlKey || e.metaKey)) return;
+          if (!(e.ctrlKey || e.metaKey)) {
+            // Con zoom en pantalla completa, la rueda sube o baja la vista
+            if (this.op.ruedaVertical && this.zoom > 1.02) {
+              e.preventDefault();
+              this.desplazarVertical(this.foco.y, -e.deltaY);
+              this.interactuar();
+            }
+            return;
+          }
           e.preventDefault();
           const r = l.getBoundingClientRect();
           this.ponerZoom(this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
@@ -325,6 +335,8 @@
       this.lienzo.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft") this.pos += this.op.invertir ? 1 : -1;
         else if (e.key === "ArrowRight") this.pos += this.op.invertir ? -1 : 1;
+        else if (e.key === "ArrowUp" && this.zoom > 1.02) this.desplazarVertical(this.foco.y, 40);
+        else if (e.key === "ArrowDown" && this.zoom > 1.02) this.desplazarVertical(this.foco.y, -40);
         else return;
         e.preventDefault();
         this.sucio = true;
@@ -344,10 +356,38 @@
     }
 
     ponerZoom(z, fx, fy) {
+      const antes = this.zoom;
       this.zoom = Math.min(this.op.zoomMax, Math.max(1, z));
       if (fx != null) this.foco = { x: fx, y: fy };
       if (this.zoom === 1) this.foco = { x: 0.5, y: 0.45 };
+      const conZoom = this.zoom > 1.02;
+      // con zoom, el gesto vertical en pantallas táctiles mueve la vista en vez de la página
+      this.lienzo.style.touchAction = conZoom ? "none" : "";
+      this.raiz.classList.toggle("con-zoom", conZoom);
+      if (conZoom && antes <= 1.02) this.avisar("Arrastra arriba o abajo para desplazar");
       this.sucio = true;
+    }
+
+    // Mueve la vista hacia arriba o abajo: "desde" es la posición inicial del foco (0–1)
+    // y "dy" los píxeles que se movió el puntero (positivo = hacia abajo, muestra la parte de arriba)
+    desplazarVertical(desde, dy) {
+      const z = Math.max(this.zoom, 1.0001);
+      const y = desde - dy / (this.h * (z - 1));
+      this.foco = { x: this.foco.x, y: Math.min(1, Math.max(0, y)) };
+      this.sucio = true;
+    }
+
+    // Mensaje breve en la pista del visor
+    avisar(texto) {
+      const span = this.pista.querySelector("span");
+      if (!this.textoPista) this.textoPista = span.textContent;
+      span.textContent = texto;
+      this.raiz.classList.add("mostrar-pista");
+      clearTimeout(this.esperaPista);
+      this.esperaPista = setTimeout(() => {
+        this.raiz.classList.remove("mostrar-pista");
+        setTimeout(() => (span.textContent = this.textoPista), 600);
+      }, 2600);
     }
 
     ciclo(t) {
