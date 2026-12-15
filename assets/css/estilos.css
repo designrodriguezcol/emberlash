@@ -818,7 +818,7 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
 /* ---------- Aviso de contenido explícito (+18) ---------- */
 .edad-bloqueado, .edad-bloqueado body { overflow: hidden; }
 
-.edad-bloqueado body > *:not(.aviso-edad):not(.carga) {
+.edad-bloqueado body > *:not(.aviso-edad):not(.carga):not(.estela-cursor) {
   filter: blur(28px) saturate(0.8);
   pointer-events: none;
   user-select: none;
@@ -1358,3 +1358,29 @@ body.cargando { overflow: hidden; }
 /* Etapa de referencias en formato de fila: el texto largo con más aire */
 .etapa:not(.etapa--destacada) .etapa__texto { font-size: 16px; line-height: 1.65; }
 .etapa:not(.etapa--destacada) .etapa__acciones { margin-top: 20px; }
+
+
+/* ---------- Cursor propio (solo con mouse) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  html { cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cg transform=%22translate%281.3 1.4%29 scale%280.9%29%22%3E%3Cpath d=%22M3 2 L28 13.6 Q29.6 14.4 28 15.1 L18.6 18.6 L15 28 Q14.3 29.6 13.5 28 Z%22 fill=%22none%22 stroke=%22%232b45ff%22 stroke-opacity=%220.32%22 stroke-width=%224.4%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M3 2 L28 13.6 Q29.6 14.4 28 15.1 L18.6 18.6 L15 28 Q14.3 29.6 13.5 28 Z%22 fill=%22%2308080f%22 stroke=%22%233d57ff%22 stroke-width=%221.8%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M4.8 4.2 L16.2 16.4 M16.2 16.4 L25.2 14.5 M16.2 16.4 L14.5 25.4%22 stroke=%22%233d57ff%22 stroke-width=%221.15%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3C/g%3E%3C/svg%3E") 4 3, auto; }
+
+  a, button, label, summary, [role="button"],
+  .herramienta, .miniatura, .etapa__medio, .boton, .fase,
+  .escenario__controles button, .escenario__controles a, .modal__cerrar {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cg transform=%22translate%281.3 1.4%29 scale%280.9%29%22%3E%3Cpath d=%22M3 2 L28 13.6 Q29.6 14.4 28 15.1 L18.6 18.6 L15 28 Q14.3 29.6 13.5 28 Z%22 fill=%22none%22 stroke=%22%234d63ff%22 stroke-opacity=%220.32%22 stroke-width=%224.4%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M3 2 L28 13.6 Q29.6 14.4 28 15.1 L18.6 18.6 L15 28 Q14.3 29.6 13.5 28 Z%22 fill=%22%230a0f52%22 stroke=%22%23a3abff%22 stroke-width=%221.8%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M4.8 4.2 L16.2 16.4 M16.2 16.4 L25.2 14.5 M16.2 16.4 L14.5 25.4%22 stroke=%22%23a3abff%22 stroke-width=%221.15%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3C/g%3E%3C/svg%3E") 4 3, pointer !important;
+  }
+
+  /* se conservan los cursores que indican una acción concreta */
+  .escenario__modelo { cursor: grab !important; }
+  .escenario.arrastrando .escenario__modelo { cursor: grabbing !important; }
+  .comparador { cursor: ew-resize !important; }
+}
+
+.estela-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
