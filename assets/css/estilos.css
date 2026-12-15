@@ -576,6 +576,27 @@ img { display: block; max-width: 100%; }
 
 .etapa__texto { margin: 10px 0 0; color: var(--texto-suave); max-width: 64ch; }
 
+.etapa__video {
+  position: relative;
+  margin-top: 20px;
+  max-width: 960px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--linea);
+  background: #000;
+}
+
+.etapa__video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;   /* sin interacción: no aparecen controles del navegador */
+}
+
+.etapa__video video::-webkit-media-controls { display: none !important; }
+
 .galeria {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

@@ -101,8 +101,17 @@ window.PROYECTO = {
 
   // Etapas del proceso. "visor" (o "visores", varios) enlaza a ids de la lista de visores.
   // "imagenes": [{ src: "proceso/archivo.png", pie: "Texto opcional" }]
+  // "video": { src, poster, ancho, alto } se reproduce solo, sin controles y en bucle
   proceso: [
-    { titulo: "Concepto y referencias", estado: "pendiente", descripcion: "", imagenes: [] },
+    {
+      titulo: "Concepto y referencias",
+      estado: "listo",
+      descripcion:
+        "Emberlash es un personaje completamente original que reúne erotismo, fantasía y agresividad. Está pensada como una heroína de acción seductora pero letal: una demonio que lucha por romper las cadenas del inframundo y encontrar un propósito en el mundo de los humanos.",
+      // Video sin controles, silenciado y en bucle
+      video: { src: "proceso/referencias.mp4", poster: "proceso/referencias-poster.jpg", ancho: 1920, alto: 804 },
+      imagenes: []
+    },
     {
       titulo: "Blocking",
       estado: "listo",

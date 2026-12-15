@@ -54,6 +54,36 @@
 
     if (etapa.descripcion) cuerpo.append(el("p", "etapa__texto", etapa.descripcion));
 
+    if (etapa.video) {
+      const caja = el("div", "etapa__video");
+      caja.style.aspectRatio = `${etapa.video.ancho} / ${etapa.video.alto}`;
+      const v = document.createElement("video");
+      v.muted = true;            // silenciado: requisito para reproducir solo
+      v.defaultMuted = true;
+      v.loop = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.controls = false;
+      v.disablePictureInPicture = true;
+      v.setAttribute("muted", "");
+      v.setAttribute("playsinline", "");
+      v.setAttribute("webkit-playsinline", "");
+      v.setAttribute("disableremoteplayback", "");
+      v.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
+      v.setAttribute("aria-label", `${etapa.titulo} — video`);
+      v.preload = "auto";
+      if (etapa.video.poster) v.poster = etapa.video.poster;
+      v.src = etapa.video.src;
+      v.addEventListener("contextmenu", (e) => e.preventDefault());
+      caja.append(v);
+      cuerpo.append(caja);
+      // Reproduce solo cuando se ve y pausa fuera de pantalla para ahorrar batería
+      new IntersectionObserver(([en]) => {
+        if (en.isIntersecting) v.play().catch(() => {});
+        else v.pause();
+      }, { threshold: 0.15 }).observe(caja);
+    }
+
     if (etapa.imagenes && etapa.imagenes.length) {
       const galeria = el("div", "galeria");
       etapa.imagenes.forEach((img) => {
