@@ -28,14 +28,90 @@
 
   const visores = P.visores || [];
   const porId = Object.fromEntries(visores.map((v) => [v.id, v]));
-  const urlCompleta = (v) => `visor.html?id=${encodeURIComponent(v.id)}`;
+
+  // ---------- Ventana flotante a pantalla completa ----------
+  let modalAbierto = null;
+  function abrirModal(titulo, construir) {
+    if (modalAbierto) modalAbierto.cerrar();
+    const previo = document.activeElement;
+    const modal = el("div", "modal");
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", titulo);
+    const cab = el("div", "modal__cabecera");
+    cab.append(el("p", "modal__titulo", titulo));
+    const x = el("button", "modal__cerrar");
+    x.type = "button";
+    x.setAttribute("aria-label", "Cerrar");
+    x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    cab.append(x);
+    const cuerpo = el("div", "modal__cuerpo");
+    modal.append(cab, cuerpo);
+    document.body.append(modal);
+    document.documentElement.classList.add("modal-abierto");
+    const limpiar = construir(cuerpo) || (() => {});
+
+    const cerrar = () => {
+      limpiar();
+      document.removeEventListener("keydown", teclas);
+      modal.classList.remove("modal--visible");
+      document.documentElement.classList.remove("modal-abierto");
+      setTimeout(() => modal.remove(), 250);
+      modalAbierto = null;
+      if (previo && previo.focus) previo.focus();
+    };
+    const teclas = (e) => {
+      if (e.key === "Escape") cerrar();
+      if (e.key === "Tab") { e.preventDefault(); x.focus(); } // el foco se queda en la ventana
+    };
+    x.addEventListener("click", cerrar);
+    modal.addEventListener("click", (e) => { if (e.target === modal || e.target === cuerpo) cerrar(); });
+    document.addEventListener("keydown", teclas);
+    requestAnimationFrame(() => modal.classList.add("modal--visible"));
+    x.focus();
+    modalAbierto = { cerrar };
+    return modalAbierto;
+  }
+
+  function verVisorCompleto(v) {
+    abrirModal(`${P.titulo} — ${v.titulo}`, (cuerpo) => {
+      const escena = el("div", "modal__escena");
+      cuerpo.append(escena);
+      const visor = new Visor360(escena, Object.assign({}, v, { brasas: true }));
+      return () => visor.destruir();
+    });
+  }
+
+  function crearVideo(datos, etiqueta) {
+    const v = document.createElement("video");
+    v.muted = true;            // silenciado: requisito para reproducir solo
+    v.defaultMuted = true;
+    v.loop = true;
+    v.autoplay = true;
+    v.playsInline = true;
+    v.controls = false;
+    v.disablePictureInPicture = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.setAttribute("disableremoteplayback", "");
+    v.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
+    v.setAttribute("aria-label", etiqueta);
+    v.preload = "auto";
+    if (datos.poster) v.poster = datos.poster;
+    v.src = datos.src;
+    v.addEventListener("contextmenu", (e) => e.preventDefault());
+    return v;
+  }
+
+  const ICONO_AMPLIAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>';
 
   // Portada: visor principal con brasas
   const vPortada = porId[P.visorPortada] || visores[visores.length - 1];
   if (vPortada) {
     new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
       brasas: true,
-      pantallaCompleta: urlCompleta(vPortada)
+      alAmpliar: () => verVisorCompleto(vPortada)
     }));
   }
 
@@ -57,28 +133,30 @@
     if (etapa.video) {
       const caja = el("div", "etapa__video");
       caja.style.aspectRatio = `${etapa.video.ancho} / ${etapa.video.alto}`;
-      const v = document.createElement("video");
-      v.muted = true;            // silenciado: requisito para reproducir solo
-      v.defaultMuted = true;
-      v.loop = true;
-      v.autoplay = true;
-      v.playsInline = true;
-      v.controls = false;
-      v.disablePictureInPicture = true;
-      v.setAttribute("muted", "");
-      v.setAttribute("playsinline", "");
-      v.setAttribute("webkit-playsinline", "");
-      v.setAttribute("disableremoteplayback", "");
-      v.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
-      v.setAttribute("aria-label", `${etapa.titulo} — video`);
-      v.preload = "auto";
-      if (etapa.video.poster) v.poster = etapa.video.poster;
-      v.src = etapa.video.src;
-      v.addEventListener("contextmenu", (e) => e.preventDefault());
-      caja.append(v);
+      const v = crearVideo(etapa.video, `${etapa.titulo} — video`);
+      const ampliar = el("button", "boton-ampliar");
+      ampliar.type = "button";
+      ampliar.innerHTML = `${ICONO_AMPLIAR}<span>Ampliar</span>`;
+      ampliar.setAttribute("aria-label", "Ver el video a pantalla completa");
+      const abrirVideo = () =>
+        abrirModal(`${etapa.titulo} — video`, (cuerpo) => {
+          const marco = el("div", "modal__video");
+          marco.style.aspectRatio = `${etapa.video.ancho} / ${etapa.video.alto}`;
+          const grande = crearVideo(etapa.video, `${etapa.titulo} — video ampliado`);
+          grande.currentTime = v.currentTime;
+          marco.append(grande);
+          cuerpo.append(marco);
+          v.pause();
+          grande.play().catch(() => {});
+          return () => { grande.pause(); grande.removeAttribute("src"); grande.load(); v.play().catch(() => {}); };
+        });
+      ampliar.addEventListener("click", abrirVideo);
+      caja.addEventListener("click", (e) => { if (e.target === caja || e.target === v) abrirVideo(); });
+      caja.append(v, ampliar);
       cuerpo.append(caja);
       // Reproduce solo cuando se ve y pausa fuera de pantalla para ahorrar batería
       new IntersectionObserver(([en]) => {
+        if (modalAbierto) return;
         if (en.isIntersecting) v.play().catch(() => {});
         else v.pause();
       }, { threshold: 0.15 }).observe(caja);
@@ -105,13 +183,28 @@
 
     const ids = [].concat(etapa.visores || [], etapa.visor || []).filter((id) => porId[id]);
     if (ids.length) {
-      const enlaces = el("div", "etapa__enlaces");
+      const minis = el("div", "miniaturas");
       ids.forEach((id) => {
-        const ir = el("a", "enlace-visor", `Girar el modelo · ${porId[id].titulo}`);
-        ir.href = `#visor-${id}`;
-        enlaces.append(ir);
+        const v = porId[id];
+        const b = el("button", "miniatura");
+        b.type = "button";
+        b.setAttribute("aria-label", `Girar el modelo — ${v.titulo}`);
+        if (v.miniatura) {
+          const im = el("img");
+          im.src = v.miniatura;
+          im.alt = "";
+          im.loading = "lazy";
+          im.width = 1025;
+          im.height = 740;
+          b.append(im);
+        }
+        const pie = el("span", "miniatura__pie");
+        pie.append(el("strong", null, v.titulo), el("em", null, "Girar 360° ↗"));
+        b.append(pie);
+        b.addEventListener("click", () => verVisorCompleto(v));
+        minis.append(b);
       });
-      cuerpo.append(enlaces);
+      cuerpo.append(minis);
     }
 
     li.append(num, cuerpo);
@@ -129,7 +222,7 @@
         if (!v) return;
         pendientes.delete(en.target);
         observador.unobserve(en.target);
-        new Visor360(en.target, Object.assign({}, v, { pantallaCompleta: urlCompleta(v) }));
+        new Visor360(en.target, Object.assign({}, v, { alAmpliar: () => verVisorCompleto(v) }));
       });
     },
     { rootMargin: "300px" }
@@ -143,10 +236,9 @@
     const info = el("div", "tarjeta-visor__info");
     info.append(el("h3", null, v.titulo));
     if (v.descripcion) info.append(el("p", null, v.descripcion));
-    const abrir = el("a", "enlace-visor", "Pantalla completa");
-    abrir.href = urlCompleta(v);
-    abrir.target = "_blank";
-    abrir.rel = "noopener";
+    const abrir = el("button", "enlace-visor", "Pantalla completa");
+    abrir.type = "button";
+    abrir.addEventListener("click", () => verVisorCompleto(v));
     info.append(abrir);
     art.append(info);
     rejilla.append(art);

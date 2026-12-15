@@ -59,10 +59,12 @@ window.PROYECTO = {
 
   // Visores 360°, en el orden del proceso.
   // carpeta: dónde están los fotogramas 0_0 … 0_(cantidad-1)
+  // miniatura: recorte del fotograma 37 que se muestra en el proceso
   // suelo: altura de los pies dentro del fotograma (0 arriba, 1 abajo) para la sombra
   visores: [
     {
       id: "blocking",
+      miniatura: "proceso/miniaturas/blocking-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Blocking",
       descripcion: "Primeras formas y proporciones del cuerpo.",
       carpeta: "visores/blocking",
@@ -75,6 +77,7 @@ window.PROYECTO = {
     },
     {
       id: "esculpido-fase-1",
+      miniatura: "proceso/miniaturas/esculpido-fase-1-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Esculpido · Fase 1",
       descripcion: "Esculpido del cuerpo base: anatomía y volúmenes principales.",
       carpeta: "visores/esculpido-fase-1",
@@ -87,6 +90,7 @@ window.PROYECTO = {
     },
     {
       id: "render-final",
+      miniatura: "proceso/miniaturas/render-final-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Render final",
       descripcion: "Personaje terminado con materiales y texturas.",
       carpeta: "emberlash",

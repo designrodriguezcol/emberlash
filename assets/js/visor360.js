@@ -33,6 +33,8 @@
         op
       );
       this.raiz = raiz;
+      this.vivo = true;
+      this.observadores = [];
       this.n = this.op.cantidad;
       this.pos = this.op.inicio;
       this.vel = 0;
@@ -65,7 +67,7 @@
           <button type="button" data-accion="menos" aria-label="Alejar">${ICONOS.menos}</button>
           <button type="button" data-accion="mas" aria-label="Acercar">${ICONOS.mas}</button>
           <button type="button" data-accion="reiniciar" aria-label="Volver a la vista inicial">${ICONOS.reiniciar}</button>
-          ${this.op.pantallaCompleta ? `<a href="${this.op.pantallaCompleta}" target="_blank" rel="noopener" aria-label="Abrir a pantalla completa">${ICONOS.completa}</a>` : ""}
+          ${this.op.alAmpliar ? `<button type="button" data-accion="ampliar" aria-label="Ver a pantalla completa">${ICONOS.completa}</button>` : ""}
         </div>`;
       this.lienzo = r.querySelector(".escenario__modelo");
       this.lienzo.setAttribute("aria-label", this.op.titulo || "Modelo 3D");
@@ -77,8 +79,17 @@
       if (this.op.brasas && !reducido) this.iniciarBrasas(r.querySelector(".escenario__brasas"));
 
       this.ajustar = this.ajustar.bind(this);
-      new ResizeObserver(this.ajustar).observe(r);
+      const ro = new ResizeObserver(this.ajustar);
+      ro.observe(r);
+      this.observadores.push(ro);
       this.ajustar();
+    }
+
+    destruir() {
+      this.vivo = false;
+      this.observadores.forEach((o) => o.disconnect());
+      this.imgs = [];
+      this.raiz.innerHTML = "";
     }
 
     ruta(i) {
@@ -182,6 +193,7 @@
         const b = e.target.closest("button[data-accion]");
         if (!b) return;
         const a = b.dataset.accion;
+        if (a === "ampliar") { this.op.alAmpliar(); return; }
         if (a === "auto") this.alternarAuto();
         if (a === "mas") this.ponerZoom(this.zoom * 1.3);
         if (a === "menos") this.ponerZoom(this.zoom / 1.3);
@@ -204,7 +216,9 @@
       });
 
       // Pausar cuando no se ve
-      new IntersectionObserver(([en]) => (this.visible = en.isIntersecting)).observe(this.raiz);
+      const io = new IntersectionObserver(([en]) => (this.visible = en.isIntersecting));
+      io.observe(this.raiz);
+      this.observadores.push(io);
     }
 
     alternarAuto() {
@@ -221,6 +235,7 @@
     }
 
     ciclo(t) {
+      if (!this.vivo) return;
       const dt = Math.min(t - this.tPrevio, 50);
       this.tPrevio = t;
 
@@ -317,7 +332,9 @@
         c.width = W * dpr; c.height = H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
-      new ResizeObserver(ajustar).observe(c);
+      const ro = new ResizeObserver(ajustar);
+      ro.observe(c);
+      this.observadores.push(ro);
       ajustar();
 
       const nueva = (inicio) => ({
@@ -331,6 +348,7 @@
       const brasas = Array.from({ length: 46 }, () => nueva(true));
 
       const paso = () => {
+        if (!this.vivo) return;
         if (this.visible !== false) {
           ctx.clearRect(0, 0, W, H);
           ctx.globalCompositeOperation = "lighter";
