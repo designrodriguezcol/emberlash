@@ -21,6 +21,11 @@
     a.href = P.autor.portafolio;
   });
 
+  // Enlaces a la academia
+  document.querySelectorAll("[data-academia]").forEach((a) => {
+    a.href = P.academia.web;
+  });
+
   const visores = P.visores || [];
   const porId = Object.fromEntries(visores.map((v) => [v.id, v]));
   const urlCompleta = (v) => `visor.html?id=${encodeURIComponent(v.id)}`;

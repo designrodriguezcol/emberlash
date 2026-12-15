@@ -376,7 +376,21 @@ img { display: block; max-width: 100%; }
 
 .proyecto__nota { margin: 0; color: var(--texto-suave); }
 
-.proyecto__nota strong { color: var(--texto); font-weight: 500; }
+.proyecto__logo { display: inline-block; transition: filter 0.25s, transform 0.25s; }
+
+.proyecto__logo:hover { transform: translateY(-2px); filter: drop-shadow(0 0 14px rgba(0, 0, 255, 0.8)); }
+
+.proyecto__nota a { color: var(--texto); font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--azul-claro); }
+
+.proyecto__nota a:hover { color: var(--azul-claro); }
+
+.ficha a[data-academia] { border-bottom-color: var(--azul-claro); }
+
+.ficha a[data-academia]:hover { color: var(--azul-claro); }
+
+.pie__menor a { color: inherit !important; font-weight: 400 !important; border-bottom: 1px solid var(--azul-claro); }
+
+.pie__menor a:hover { color: var(--texto) !important; }
 
 .proyecto__descripcion { margin: 0; font-size: clamp(20px, 2.1vw, 26px); line-height: 1.4; }
 

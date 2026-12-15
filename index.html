@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=6">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=7">
 </head>
 <body>
 
@@ -44,14 +44,16 @@
     <section class="seccion proyecto" id="proyecto">
       <div class="proyecto__academia">
         <p class="etiqueta etiqueta--azul">01 — Sobre el proyecto</p>
-        <img src="assets/logos/academy-polygonus.svg" alt="Academy by Polygonus">
-        <p class="proyecto__nota">Proyecto académico desarrollado en <strong data-campo="academia.nombre"></strong>.</p>
+        <a class="proyecto__logo" data-academia target="_blank" rel="noopener noreferrer" aria-label="Academy by Polygonus — sitio web">
+          <img src="assets/logos/academy-polygonus.svg" alt="Academy by Polygonus">
+        </a>
+        <p class="proyecto__nota">Proyecto académico desarrollado en <a data-academia target="_blank" rel="noopener noreferrer" data-campo="academia.nombre"></a>.</p>
       </div>
       <div class="proyecto__detalle">
         <p class="proyecto__descripcion" data-campo="descripcion"></p>
         <dl class="ficha">
-          <div><dt>Autor</dt><dd><a data-portafolio data-campo="autor.nombre" target="_blank" rel="noopener noreferrer"></a></dd></div>
-          <div><dt>Academia</dt><dd data-campo="academia.nombre"></dd></div>
+          <div><dt>Autor</dt><dd><a data-portafolio data-campo="autor.nombreCompleto" target="_blank" rel="noopener noreferrer"></a></dd></div>
+          <div><dt>Academia</dt><dd><a data-academia target="_blank" rel="noopener noreferrer" data-campo="academia.nombre"></a></dd></div>
           <div><dt>Año</dt><dd data-campo="anio"></dd></div>
           <div><dt>Herramientas</dt><dd data-campo="herramientas"></dd></div>
         </dl>
@@ -83,12 +85,12 @@
     </a>
     <div class="pie__texto">
       <p>Modelo 3D por <a data-portafolio data-campo="autor.usuario" target="_blank" rel="noopener noreferrer"></a></p>
-      <p class="pie__menor">© <span data-campo="anio"></span> <span data-campo="autor.nombre"></span> · Proyecto de <span data-campo="academia.nombre"></span></p>
+      <p class="pie__menor">© <span data-campo="anio"></span> <span data-campo="autor.nombre"></span> · Proyecto de <a data-academia target="_blank" rel="noopener noreferrer" data-campo="academia.nombre"></a></p>
     </div>
   </footer>
 
-  <script src="assets/js/proyecto.js?v=6"></script>
-  <script src="assets/js/visor360.js?v=6"></script>
-  <script src="assets/js/app.js?v=6"></script>
+  <script src="assets/js/proyecto.js?v=7"></script>
+  <script src="assets/js/visor360.js?v=7"></script>
+  <script src="assets/js/app.js?v=7"></script>
 </body>
 </html>

@@ -17,12 +17,14 @@ window.PROYECTO = {
 
   autor: {
     nombre: "Javigraphero",
+    nombreCompleto: "Javier E. Rodriguez (Javigraphero)",
     usuario: "@javigraphero",
     portafolio: "https://javigraphero.com"
   },
 
   academia: {
-    nombre: "Academy by Polygonus"
+    nombre: "Academy by Polygonus",
+    web: "https://www.academy.polygon.us/"
   },
 
   descripcion:
