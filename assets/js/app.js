@@ -73,12 +73,36 @@
     return modalAbierto;
   }
 
+  // En pantallas táctiles las copias de pantalla completa usan algo menos de densidad para cuidar la memoria
+  const tactil = window.matchMedia("(pointer: coarse)").matches;
+  const opcionesCompleta = (v) => Object.assign({}, v, { brasas: true, dprCopias: tactil ? 1.25 : 2, fijarCopias: true });
+
   function verVisorCompleto(v) {
     abrirModal(`${P.titulo} — ${v.titulo}`, (cuerpo) => {
       const escena = el("div", "modal__escena");
       cuerpo.append(escena);
-      const visor = new Visor360(escena, Object.assign({}, v, { brasas: true }));
+      const visor = new Visor360(escena, opcionesCompleta(v));
+      if (window.EMBERLASH) window.EMBERLASH.abierto = visor;
       return () => visor.destruir();
+    });
+  }
+
+  // Precarga invisible de la pantalla completa de cada visor, con el tamaño exacto de esta pantalla:
+  // así, al abrirla, sus copias optimizadas ya están listas.
+  function precargarCompletas() {
+    const unicos = [...new Map((P.visores || []).map((v) => [v.carpeta, v])).values()];
+    return unicos.map((v) => {
+      const m = el("div", "modal modal--precarga");
+      m.setAttribute("aria-hidden", "true");
+      m.inert = true;
+      const cab = el("div", "modal__cabecera");
+      cab.append(el("p", "modal__titulo", `${P.titulo} — ${v.titulo}`), el("span", "modal__cerrar"));
+      const cuerpo = el("div", "modal__cuerpo");
+      const escena = el("div", "modal__escena");
+      cuerpo.append(escena);
+      m.append(cab, cuerpo);
+      document.body.append(m);
+      return { caja: m, visor: new Visor360(escena, opcionesCompleta(v)) };
     });
   }
 
@@ -241,6 +265,8 @@
     return caja;
   }
 
+  const videosPrecarga = [];
+
   // Proceso
   const lista = document.getElementById("lista-proceso");
   const etiquetas = { listo: "Listo", "en-progreso": "En progreso", pendiente: "Próximamente" };
@@ -262,40 +288,55 @@
 
     let medio = null;
 
-    // Video grande (centro → derecha)
+    // Referencias: el video no se muestra en la página; solo al pulsar "Ver referencias".
+    // Queda precargado durante la pantalla de carga para que arranque al instante.
     if (etapa.video) {
-      medio = el("div", "etapa__medio etapa__medio--video");
-      const v = crearVideo(etapa.video, `${etapa.titulo} — video`);
-      const abrirVideo = () =>
-        abrirModal(`${etapa.titulo} — video`, (cuerpo) => {
+      const video = crearVideo(etapa.video, `${etapa.titulo} — video`);
+      video.autoplay = false;
+      video.removeAttribute("autoplay");
+      video.preload = "auto";
+      video.load();
+      videosPrecarga.push(video);
+
+      const verReferencias = () =>
+        abrirModal(`${etapa.titulo}`, (cuerpo) => {
           const marco = el("div", "modal__video");
           marco.style.aspectRatio = `${etapa.video.ancho} / ${etapa.video.alto}`;
-          const grande = crearVideo(etapa.video, `${etapa.titulo} — video ampliado`);
-          grande.currentTime = v.currentTime;
-          marco.append(grande);
+          marco.append(video);
           cuerpo.append(marco);
-          v.pause();
-          grande.play().catch(() => {});
-          return () => { grande.pause(); grande.removeAttribute("src"); grande.load(); v.play().catch(() => {}); };
+          video.currentTime = 0;
+          video.play().catch(() => {});
+          return () => { video.pause(); video.remove(); };
         });
-      medio.append(v);
-      medio.addEventListener("click", abrirVideo);
-      const ampliar = el("button", "boton boton--lleno etapa__accion");
-      ampliar.type = "button";
-      ampliar.innerHTML = `${ICONO_AMPLIAR}<span>Ampliar video</span>`;
-      ampliar.addEventListener("click", abrirVideo);
+
+      // Lado derecho: vista previa difuminada que invita a abrir las referencias
+      medio = el("div", "etapa__medio etapa__medio--referencias");
+      const previa = el("button", "previa-referencias");
+      previa.type = "button";
+      previa.setAttribute("aria-label", "Ver referencias");
+      if (etapa.video.poster) {
+        const ip = el("img");
+        ip.src = etapa.video.poster;
+        ip.alt = "";
+        previa.append(ip);
+      }
+      const icono = el("span", "previa-referencias__icono");
+      icono.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+      previa.append(icono, el("span", "previa-referencias__texto", "Ver referencias"));
+      previa.addEventListener("click", verReferencias);
+      medio.append(previa);
+
+      const boton = el("button", "boton boton--lleno etapa__accion");
+      boton.type = "button";
+      boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Ver referencias</span>';
+      boton.addEventListener("click", verReferencias);
       const acciones = el("div", "etapa__acciones");
-      acciones.append(ampliar);
+      acciones.append(boton);
       contenido.append(acciones);
-      new IntersectionObserver(([en]) => {
-        if (modalAbierto) return;
-        if (en.isIntersecting) v.play().catch(() => {});
-        else v.pause();
-      }, { threshold: 0.15 }).observe(medio);
     }
 
     // Persiana diagonal entre dos fases (centro → derecha)
-    if (!etapa.video && etapa.comparar && conMiniatura.length >= 2) {
+    else if (etapa.comparar && conMiniatura.length >= 2) {
       const [va, vb] = conMiniatura.slice(-2).map((id) => porId[id]);
       medio = el("div", "etapa__medio etapa__medio--comparar");
       medio.append(crearComparador(va, vb));
@@ -312,7 +353,7 @@
     }
 
     // Imagen grande del fotograma 37 (centro → derecha)
-    else if (!etapa.video && conMiniatura.length) {
+    else if (conMiniatura.length) {
       medio = el("div", "etapa__medio");
       let actual = porId[conMiniatura[conMiniatura.length - 1]]; // la fase más reciente
       const im = el("img");
@@ -513,11 +554,12 @@
   revisarArriba();
 
   // Acceso a los visores desde la consola (útil para revisar su estado)
-  window.EMBERLASH = { visores: [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores].filter(Boolean) };
+  window.EMBERLASH = { visores: [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores].filter(Boolean), videos: videosPrecarga };
 
   // ---------- Pantalla de carga: espera a que la página esté lista ----------
   const carga = document.getElementById("carga");
   if (carga) {
+    const completas = precargarCompletas();
     const inicio = performance.now();
     const MINIMO = 1600;   // tiempo mínimo para que se vea la animación
     const MAXIMO = 60000;  // nunca esperar más de esto
@@ -525,7 +567,7 @@
     const barraCarga = carga.querySelector(".carga__barra i");
 
     const imagenes = [...document.querySelectorAll("main img, header img, footer img")];
-    const videos = [...document.querySelectorAll("main video")];
+    const videos = videosPrecarga;
     let paginaCargada = document.readyState === "complete";
     window.addEventListener("load", () => (paginaCargada = true));
     let fuentes = !document.fonts;
@@ -535,7 +577,7 @@
     const progreso = () => {
       const pImg = imagenes.length ? imagenes.filter((i) => i.complete).length / imagenes.length : 1;
       const pVid = videos.length ? videos.filter(videoListo).length / videos.length : 1;
-      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores].filter(Boolean);
+      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
       const pVisores = lista.length ? lista.reduce((a, v) => a + Math.min(1, v.progreso()), 0) / lista.length : 1;
       const pBase = (paginaCargada ? 0.5 : 0) + (fuentes ? 0.5 : 0);
       return pVisores * 0.8 + pImg * 0.1 + pVid * 0.05 + pBase * 0.05;
@@ -555,6 +597,8 @@
     const terminar = () => {
       porcentaje.textContent = "100";
       barraCarga.style.transform = "scaleX(1)";
+      // las vistas de precarga se retiran; sus copias optimizadas quedan guardadas para cuando se abran
+      completas.forEach((c) => { c.visor.destruir(); c.caja.remove(); });
       carga.classList.add("carga--saliendo");
       document.body.classList.remove("cargando");
       setTimeout(() => carga.remove(), 900);

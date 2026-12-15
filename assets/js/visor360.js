@@ -19,18 +19,24 @@
   // Imágenes compartidas entre visores: si dos visores (o la pantalla completa) usan los mismos
   // fotogramas, se descargan y decodifican una sola vez.
   const IMAGENES = new Map();
+  const LISTAS = new Map();   // url -> imagen ya decodificada (acceso inmediato)
   function obtenerImagen(url) {
     if (!IMAGENES.has(url)) {
       IMAGENES.set(url, new Promise((ok) => {
         const im = new Image();
         im.decoding = "async";
-        im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => ok(im), () => ok(im));
+        const fin = () => { LISTAS.set(url, im); ok(im); };
+        im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(fin, fin);
         im.onerror = () => ok(null);
         im.src = url;
       }));
     }
     return IMAGENES.get(url);
   }
+
+  // Copias optimizadas compartidas: si dos vistas necesitan el mismo fotograma al mismo tamaño
+  // (por ejemplo, la pantalla completa precargada y la que se abre después), se usan las mismas.
+  const COPIAS = new Map();   // "carpeta|recorte|tamaño" -> { lista, pendientes, usuarios, fija }
 
   // Cola compartida por todos los visores: las copias reducidas se preparan de a una,
   // en los ratos libres, para que la página nunca se congele mientras cargan.
@@ -123,8 +129,7 @@
       this.vivo = false;
       this.observadores.forEach((o) => o.disconnect());
       this.imgs = [];
-      (this.copias || []).forEach((c) => c && c.close && c.close());
-      this.copias = [];
+      this.soltarCopias();
       this.raiz.innerHTML = "";
     }
 
@@ -139,17 +144,20 @@
         orden.push((this.op.inicio + d) % this.n);
         if (orden.length < this.n) orden.push((this.op.inicio - d + this.n) % this.n);
       }
+      const recibir = (i, im) => {
+        if (!this.vivo) return;
+        if (im) this.imgs[i] = im;
+        this.cargadas++;
+        this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
+        this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
+        if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
+        this.prepararCopia(i);
+        this.sucio = true;
+      };
       orden.forEach((i) => {
-        obtenerImagen(this.ruta(i)).then((im) => {
-          if (!this.vivo) return;
-          if (im) this.imgs[i] = im;
-          this.cargadas++;
-          this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
-          this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
-          if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
-          this.prepararCopia(i);
-          this.sucio = true;
-        });
+        const url = this.ruta(i);
+        if (LISTAS.has(url)) recibir(i, LISTAS.get(url));   // ya precargada: sin espera
+        else obtenerImagen(url).then((im) => recibir(i, im));
       });
     }
 
@@ -168,31 +176,53 @@
     medidaDibujo() {
       const rc = this.op.recorte || { x: 0, y: 0, ancho: this.op.ancho, alto: this.op.alto };
       const esc = Math.min(this.w / rc.ancho, this.h / rc.alto, this.op.maxEscala || Infinity);
-      const dpr = this.dpr || 1;
-      return { rc, ancho: Math.max(1, Math.round(rc.ancho * esc * dpr)), alto: Math.max(1, Math.round(rc.alto * esc * dpr)) };
+      const dpr = Math.min(this.dpr || 1, this.op.dprCopias || 2);
+      const f = Math.min(1, esc * dpr);   // nunca más grande que el fotograma original
+      return { rc, ancho: Math.max(1, Math.round(rc.ancho * f)), alto: Math.max(1, Math.round(rc.alto * f)) };
     }
 
     // Copia ya recortada y reducida al tamaño en pantalla: dibujarla cuesta muy poco
     prepararCopia(i) {
       if (!window.createImageBitmap || !this.imgs[i] || !this.w) return;
       const m = this.medidaDibujo();
-      const clave = `${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto},${m.ancho}x${m.alto}`;
+      const clave = `${this.op.carpeta}|${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto}|${m.ancho}x${m.alto}`;
       if (this.claveCopias !== clave) {
-        (this.copias || []).forEach((c) => c && c.close && c.close());
-        this.copias = new Array(this.n);
+        this.soltarCopias();
+        let e = COPIAS.get(clave);
+        if (!e) { e = { lista: new Array(this.n), pendientes: new Array(this.n), usuarios: new Set(), fija: false }; COPIAS.set(clave, e); }
+        e.usuarios.add(this);
+        if (this.op.fijarCopias) e.fija = true;
+        this.entradaCopias = e;
+        this.copias = e.lista;
         this.claveCopias = clave;
       }
-      const generacion = clave;
+      const e = this.entradaCopias;
+      if (e.lista[i] || e.pendientes[i]) return;
+      e.pendientes[i] = true;
+      const img = this.imgs[i];
       encolar(() => {
-        if (!this.vivo || this.claveCopias !== generacion || !this.imgs[i]) return Promise.resolve();
-        return createImageBitmap(this.imgs[i], m.rc.x, m.rc.y, m.rc.ancho, m.rc.alto, {
+        if (COPIAS.get(clave) !== e) return Promise.resolve();
+        return createImageBitmap(img, m.rc.x, m.rc.y, m.rc.ancho, m.rc.alto, {
           resizeWidth: m.ancho, resizeHeight: m.alto, resizeQuality: "high"
         }).then((bmp) => {
-          if (!this.vivo || this.claveCopias !== generacion) return bmp.close && bmp.close();
-          this.copias[i] = bmp;
-          this.sucio = true;
+          if (COPIAS.get(clave) !== e) return bmp.close && bmp.close();
+          e.lista[i] = bmp;
+          e.usuarios.forEach((v) => (v.sucio = true));
         });
       });
+    }
+
+    soltarCopias() {
+      const e = this.entradaCopias;
+      if (!e) return;
+      e.usuarios.delete(this);
+      if (!e.usuarios.size && !e.fija) {
+        e.lista.forEach((c) => c && c.close && c.close());
+        COPIAS.delete(this.claveCopias);
+      }
+      this.entradaCopias = null;
+      this.copias = null;
+      this.claveCopias = null;
     }
 
     rehacerCopias() {
@@ -531,7 +561,7 @@
 
       const paso = () => {
         if (!this.vivo) return;
-        if (this.visible !== false) {
+        if (this.visible !== false && !document.body.classList.contains("cargando")) {
           ctx.globalAlpha = 1;
           ctx.clearRect(0, 0, W, H);
           ctx.globalCompositeOperation = "lighter";
