@@ -109,8 +109,9 @@ img { display: block; max-width: 100%; }
   position: relative;
   max-width: var(--ancho-max);
   margin: 0 auto;
-  min-height: 100svh;
-  max-height: 1200px;
+  /* alto justo para el modelo recortado (barra 70 px + 980 px del recorte), sin espacio vacío */
+  height: min(100svh, 1050px);
+  min-height: 560px;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
@@ -711,9 +712,9 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .portada { grid-template-columns: 1fr; padding-top: 96px; min-height: auto; }
+  .portada { grid-template-columns: 1fr; padding-top: 96px; height: auto; min-height: 0; }
   .portada__texto { max-width: none; }
-  .portada > .portada__escena { position: relative; top: auto; left: auto; width: auto; height: 72svh; margin: 24px calc(-1 * clamp(20px, 5vw, 72px)) 0; }
+  .portada > .portada__escena { position: relative; top: auto; left: auto; width: auto; height: min(72svh, 125vw); margin: 24px calc(-1 * clamp(20px, 5vw, 72px)) 0; }
   .portada__escena .escenario__modelo { mask-image: none; -webkit-mask-image: none; }
   .barra__nav { display: none; }
   .barra__portafolio { margin-left: auto; }
