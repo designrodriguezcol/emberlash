@@ -117,27 +117,29 @@
 
   // Proceso
   const lista = document.getElementById("lista-proceso");
+  const etiquetas = { listo: "Listo", "en-progreso": "En progreso", pendiente: "Próximamente" };
+
   (P.proceso || []).forEach((etapa, i) => {
-    const li = el("li", `etapa etapa--${etapa.estado || "pendiente"}`);
+    const ids = [].concat(etapa.visores || [], etapa.visor || []).filter((id) => porId[id]);
+    const conMiniatura = ids.filter((id) => porId[id].miniatura);
+    const destacada = !!etapa.video || conMiniatura.length > 0;
+
+    const li = el("li", `etapa etapa--${etapa.estado || "pendiente"}${destacada ? " etapa--destacada" : ""}`);
     const num = el("span", "etapa__numero", String(i + 1).padStart(2, "0"));
-    const cuerpo = el("div", "etapa__cuerpo");
+    const contenido = el("div", "etapa__contenido");
 
     const cab = el("div", "etapa__cabecera");
     cab.append(el("h3", null, etapa.titulo));
-    const etiquetas = { listo: "Listo", "en-progreso": "En progreso", pendiente: "Próximamente" };
     cab.append(el("span", "estado", etiquetas[etapa.estado] || "Próximamente"));
-    cuerpo.append(cab);
+    contenido.append(destacada ? num : document.createTextNode(""), cab);
+    if (etapa.descripcion) contenido.append(el("p", "etapa__texto", etapa.descripcion));
 
-    if (etapa.descripcion) cuerpo.append(el("p", "etapa__texto", etapa.descripcion));
+    let medio = null;
 
+    // Video grande (centro → derecha)
     if (etapa.video) {
-      const caja = el("div", "etapa__video");
-      caja.style.aspectRatio = `${etapa.video.ancho} / ${etapa.video.alto}`;
+      medio = el("div", "etapa__medio etapa__medio--video");
       const v = crearVideo(etapa.video, `${etapa.titulo} — video`);
-      const ampliar = el("button", "boton-ampliar");
-      ampliar.type = "button";
-      ampliar.innerHTML = `${ICONO_AMPLIAR}<span>Ampliar</span>`;
-      ampliar.setAttribute("aria-label", "Ver el video a pantalla completa");
       const abrirVideo = () =>
         abrirModal(`${etapa.titulo} — video`, (cuerpo) => {
           const marco = el("div", "modal__video");
@@ -150,16 +152,64 @@
           grande.play().catch(() => {});
           return () => { grande.pause(); grande.removeAttribute("src"); grande.load(); v.play().catch(() => {}); };
         });
+      medio.append(v);
+      medio.addEventListener("click", abrirVideo);
+      const ampliar = el("button", "boton boton--lleno etapa__accion");
+      ampliar.type = "button";
+      ampliar.innerHTML = `${ICONO_AMPLIAR}<span>Ampliar video</span>`;
       ampliar.addEventListener("click", abrirVideo);
-      caja.addEventListener("click", (e) => { if (e.target === caja || e.target === v) abrirVideo(); });
-      caja.append(v, ampliar);
-      cuerpo.append(caja);
-      // Reproduce solo cuando se ve y pausa fuera de pantalla para ahorrar batería
+      const acciones = el("div", "etapa__acciones");
+      acciones.append(ampliar);
+      contenido.append(acciones);
       new IntersectionObserver(([en]) => {
         if (modalAbierto) return;
         if (en.isIntersecting) v.play().catch(() => {});
         else v.pause();
-      }, { threshold: 0.15 }).observe(caja);
+      }, { threshold: 0.15 }).observe(medio);
+    }
+
+    // Imagen grande del fotograma 37 (centro → derecha)
+    if (!etapa.video && conMiniatura.length) {
+      medio = el("div", "etapa__medio");
+      let actual = porId[conMiniatura[conMiniatura.length - 1]]; // la fase más reciente
+      const im = el("img");
+      im.alt = `${etapa.titulo} — ${actual.titulo}`;
+      im.loading = "lazy";
+      im.width = 1025;
+      im.height = 740;
+      im.src = actual.miniatura;
+      medio.append(im);
+      medio.addEventListener("click", () => verVisorCompleto(actual));
+
+      const acciones = el("div", "etapa__acciones");
+      const girar = el("button", "boton boton--lleno etapa__accion");
+      girar.type = "button";
+      girar.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg><span>Girar 360°</span>`;
+      girar.setAttribute("aria-label", `Girar el modelo — ${actual.titulo}`);
+      girar.addEventListener("click", () => verVisorCompleto(actual));
+      acciones.append(girar);
+
+      // Si la etapa tiene varias fases, botones para cambiar de imagen
+      if (conMiniatura.length > 1) {
+        const fases = el("div", "fases");
+        fases.setAttribute("role", "group");
+        fases.setAttribute("aria-label", "Fases");
+        conMiniatura.forEach((id) => {
+          const f = el("button", "fase", porId[id].titulo.split("·").pop().trim());
+          f.type = "button";
+          f.setAttribute("aria-pressed", String(porId[id] === actual));
+          f.addEventListener("click", () => {
+            actual = porId[id];
+            im.src = actual.miniatura;
+            im.alt = `${etapa.titulo} — ${actual.titulo}`;
+            girar.setAttribute("aria-label", `Girar el modelo — ${actual.titulo}`);
+            fases.querySelectorAll(".fase").forEach((b) => b.setAttribute("aria-pressed", String(b === f)));
+          });
+          fases.append(f);
+        });
+        contenido.append(fases);
+      }
+      contenido.append(acciones);
     }
 
     if (etapa.imagenes && etapa.imagenes.length) {
@@ -169,45 +219,20 @@
         const a = el("a");
         a.href = img.src;
         a.target = "_blank";
-        const im = el("img");
-        im.src = img.src;
-        im.alt = img.pie || etapa.titulo;
-        im.loading = "lazy";
-        a.append(im);
+        const ig = el("img");
+        ig.src = img.src;
+        ig.alt = img.pie || etapa.titulo;
+        ig.loading = "lazy";
+        a.append(ig);
         fig.append(a);
         if (img.pie) fig.append(el("figcaption", null, img.pie));
         galeria.append(fig);
       });
-      cuerpo.append(galeria);
+      contenido.append(galeria);
     }
 
-    const ids = [].concat(etapa.visores || [], etapa.visor || []).filter((id) => porId[id]);
-    if (ids.length) {
-      const minis = el("div", "miniaturas");
-      ids.forEach((id) => {
-        const v = porId[id];
-        const b = el("button", "miniatura");
-        b.type = "button";
-        b.setAttribute("aria-label", `Girar el modelo — ${v.titulo}`);
-        if (v.miniatura) {
-          const im = el("img");
-          im.src = v.miniatura;
-          im.alt = "";
-          im.loading = "lazy";
-          im.width = 1025;
-          im.height = 740;
-          b.append(im);
-        }
-        const pie = el("span", "miniatura__pie");
-        pie.append(el("strong", null, v.titulo), el("em", null, "Girar 360° ↗"));
-        b.append(pie);
-        b.addEventListener("click", () => verVisorCompleto(v));
-        minis.append(b);
-      });
-      cuerpo.append(minis);
-    }
-
-    li.append(num, cuerpo);
+    if (destacada) li.append(medio, contenido);
+    else li.append(num, contenido);
     lista.append(li);
   });
 

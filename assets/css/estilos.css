@@ -13,6 +13,9 @@
   --ancho-max: 1920px;      /* el sitio nunca pasa del ancho de una pantalla 1920 */
   --sans: "Space Grotesk", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
+  --pad: clamp(20px, 4vw, 48px);
+  --ancho-sitio: min(100vw, 1920px);
+  --ancho-col: min(100vw, 1280px);
 }
 
 * { box-sizing: border-box; }
@@ -21,6 +24,7 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--fondo);
   color: var(--texto);
   font-family: var(--sans);
@@ -576,27 +580,6 @@ img { display: block; max-width: 100%; }
 
 .etapa__texto { margin: 10px 0 0; color: var(--texto-suave); max-width: 64ch; }
 
-.etapa__video {
-  position: relative;
-  margin-top: 20px;
-  max-width: 960px;
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid var(--linea);
-  background: #000;
-}
-
-.etapa__video video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;   /* sin interacción: no aparecen controles del navegador */
-}
-
-.etapa__video video::-webkit-media-controls { display: none !important; }
-
 .galeria {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -728,80 +711,6 @@ img { display: block; max-width: 100%; }
   .escenario__halo, .escenario.es-listo .escenario__pista { animation: none; }
 }
 
-/* ---------- Botón ampliar del video ---------- */
-.etapa__video { cursor: zoom-in; }
-
-.boton-ampliar {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(12, 12, 14, 0.78);
-  backdrop-filter: blur(8px);
-  color: var(--texto);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
-}
-
-.boton-ampliar svg { width: 16px; height: 16px; fill: currentColor; }
-
-.boton-ampliar:hover { border-color: var(--brasa); background: rgba(255, 90, 31, 0.25); }
-
-/* ---------- Miniaturas del proceso (fotograma 37) ---------- */
-.miniaturas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 320px));
-  gap: 14px;
-  margin-top: 18px;
-}
-
-.miniatura {
-  position: relative;
-  display: block;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--linea);
-  border-radius: 12px;
-  background:
-    radial-gradient(70% 80% at 50% 40%, rgba(255, 90, 31, 0.16), transparent 70%),
-    linear-gradient(180deg, #17161a, #0d0c0f);
-  color: var(--texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.2s, transform 0.2s;
-}
-
-.miniatura img { width: 100%; height: auto; aspect-ratio: 1025 / 740; object-fit: cover; transition: transform 0.4s; }
-
-.miniatura:hover { border-color: var(--brasa); transform: translateY(-2px); }
-
-.miniatura:hover img { transform: scale(1.04); }
-
-.miniatura:focus-visible { outline: 2px solid var(--brasa-claro); outline-offset: 2px; }
-
-.miniatura__pie {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--linea);
-  font-size: 14px;
-}
-
-.miniatura__pie strong { font-weight: 500; }
-
-.miniatura__pie em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--brasa-claro); white-space: nowrap; }
-
 button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--mono); }
 
 /* ---------- Ventana flotante a pantalla completa ---------- */
@@ -925,3 +834,127 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
 .aviso-edad__boton { width: 100%; padding: 14px 22px; border: 0; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 
 .aviso-edad__boton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+
+/* ---------- Etapas destacadas: imagen grande del centro a la derecha, texto encima a la izquierda ---------- */
+.etapa--destacada {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* sale de la columna central y ocupa todo el ancho del sitio (máx. 1920) */
+  width: var(--ancho-sitio);
+  margin-left: calc((var(--ancho-col) - var(--ancho-sitio)) / 2 - var(--pad));
+  min-height: clamp(520px, 52vw, 880px);
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: 1px solid var(--linea);
+}
+
+.etapa__medio {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 42%;
+  right: 0;
+  z-index: -1;
+  cursor: zoom-in;
+  background: radial-gradient(60% 70% at 55% 45%, rgba(255, 90, 31, 0.16), transparent 70%);
+  /* se funde hacia la izquierda para que el texto encima se lea */
+  mask-image: linear-gradient(90deg, transparent 0%, #000 26%, #000 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%, #000 100%);
+}
+
+.etapa__medio img,
+.etapa__medio video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  transition: transform 0.6s ease;
+}
+
+.etapa__medio--video video { object-fit: cover; }
+
+.etapa--destacada:hover .etapa__medio img { transform: scale(1.025); }
+
+.etapa--destacada .etapa__contenido {
+  position: relative;
+  width: min(640px, 52%);
+  padding: clamp(48px, 6vw, 96px) 0;
+  padding-left: calc(var(--pad) + (var(--ancho-sitio) - var(--ancho-col)) / 2);
+  box-sizing: content-box;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.etapa--destacada .etapa__numero {
+  display: block;
+  margin-bottom: 18px;
+  font-size: clamp(48px, 6vw, 88px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.etapa--destacada h3 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.05; }
+
+.etapa--destacada .etapa__texto {
+  margin-top: 16px;
+  max-width: 46ch;
+  font-size: clamp(16px, 1.3vw, 18px);
+  color: rgba(249, 247, 255, 0.85);
+}
+
+.etapa__acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; text-shadow: none; }
+
+.etapa__accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.etapa__accion svg { width: 18px; height: 18px; fill: currentColor; }
+
+.fases { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; text-shadow: none; }
+
+.fase {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(12, 12, 14, 0.7);
+  color: var(--texto-suave);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fase[aria-pressed="true"] { border-color: var(--brasa); color: var(--texto); background: rgba(255, 90, 31, 0.2); }
+
+@media (max-width: 900px) {
+  .etapa--destacada { flex-direction: column; align-items: stretch; min-height: 0; }
+  .etapa__medio {
+    position: relative;
+    left: auto;
+    right: auto;
+    height: 72vw;
+    max-height: 520px;
+    z-index: 0;
+    mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
+  }
+  .etapa__medio--video { height: auto; aspect-ratio: 1920 / 804; mask-image: linear-gradient(180deg, #000 75%, transparent 100%); -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent 100%); }
+  .etapa--destacada .etapa__contenido {
+    width: auto;
+    margin-top: -64px;
+    padding: 0 var(--pad) 48px;
+    z-index: 1;
+  }
+}
+.etapa__medio video::-webkit-media-controls { display: none !important; }
