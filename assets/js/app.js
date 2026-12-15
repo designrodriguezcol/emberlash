@@ -109,10 +109,20 @@
   // Portada: visor principal con brasas
   const vPortada = porId[P.visorPortada] || visores[visores.length - 1];
   if (vPortada) {
-    new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
+    const visorPortada = new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
       brasas: true,
+      maxEscala: 1,          // nunca más grande que el fotograma real
       alAmpliar: () => verVisorCompleto(vPortada)
     }));
+    // En pantallas anchas: de los muslos para arriba; en celular: cuerpo entero
+    const ancha = window.matchMedia("(min-width: 901px)");
+    const encuadre = () => {
+      visorPortada.op.recorte = ancha.matches ? P.portadaRecorte : null;
+      visorPortada.op.alinear = ancha.matches ? "abajo" : null;
+      visorPortada.sucio = true;
+    };
+    ancha.addEventListener("change", encuadre);
+    encuadre();
   }
 
   // Proceso

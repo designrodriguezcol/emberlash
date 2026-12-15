@@ -191,11 +191,33 @@ img { display: block; max-width: 100%; }
 
 .boton--lleno:hover { box-shadow: 0 10px 30px rgba(255, 90, 31, 0.4); }
 
-.portada__escena {
-  position: relative;
-  height: min(86svh, 980px);
-  margin-right: calc(-1 * clamp(20px, 5vw, 72px));
+/* Visor de la portada: del centro al borde derecho, con el texto superpuesto a la izquierda */
+.portada > .portada__escena {
+  position: absolute;
+  top: 70px;
+  bottom: 0;
+  left: 22%;
+  right: 0;
+  width: auto;
+  height: auto;
+  z-index: 1;
 }
+
+.portada__escena .escenario__modelo {
+  /* se funde hacia la izquierda (texto) y hacia abajo (corte de los muslos) */
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%), linear-gradient(180deg, #000 82%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%), linear-gradient(180deg, #000 82%, transparent 100%);
+  -webkit-mask-composite: source-in;
+}
+
+.portada__escena .escenario__halo { top: 42%; width: 80%; }
+
+.portada__escena .escenario__pista { bottom: 70px; }
+
+.portada__subtitulo, .portada__autor, .etiqueta { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85); }
+
+.portada__titulo { filter: drop-shadow(0 4px 24px rgba(0, 0, 0, 0.7)); }
 
 /* ---------- Escenario del visor 360 ---------- */
 .escenario {
@@ -691,7 +713,8 @@ img { display: block; max-width: 100%; }
 @media (max-width: 900px) {
   .portada { grid-template-columns: 1fr; padding-top: 96px; min-height: auto; }
   .portada__texto { max-width: none; }
-  .portada__escena { height: 72svh; margin: 24px calc(-1 * clamp(20px, 5vw, 72px)) 0; }
+  .portada > .portada__escena { position: relative; top: auto; left: auto; width: auto; height: 72svh; margin: 24px calc(-1 * clamp(20px, 5vw, 72px)) 0; }
+  .portada__escena .escenario__modelo { mask-image: none; -webkit-mask-image: none; }
   .barra__nav { display: none; }
   .barra__portafolio { margin-left: auto; }
   .proyecto { grid-template-columns: 1fr; }

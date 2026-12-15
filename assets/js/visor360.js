@@ -286,9 +286,11 @@
       this.barra.style.transform = `translateX(${(i / (this.n - 1)) * 900}%)`;
       if (!im) return;
 
-      const esc = Math.min(w / this.op.ancho, h / this.op.alto);
-      const dw = this.op.ancho * esc;
-      const dh = this.op.alto * esc;
+      // Recorte opcional del fotograma (en píxeles del fotograma original)
+      const rc = this.op.recorte || { x: 0, y: 0, ancho: this.op.ancho, alto: this.op.alto };
+      const esc = Math.min(w / rc.ancho, h / rc.alto, this.op.maxEscala || Infinity);
+      const dw = rc.ancho * esc;
+      const dh = rc.alto * esc;
       const z = this.zoomVisible || 1;
       const fx = this.foco.x * w;
       const fy = this.foco.y * h;
@@ -299,26 +301,30 @@
       ctx.translate(-fx, -fy);
 
       const x = (w - dw) / 2;
-      const y = (h - dh) / 2;
+      const y = this.op.alinear === "abajo" ? h - dh : (h - dh) / 2;
 
-      // Sombra de contacto bajo los pies
-      const sy = y + dh * (this.op.suelo || 0.885);
-      const g = ctx.createRadialGradient(w / 2, sy, 0, w / 2, sy, dw * 0.28);
-      g.addColorStop(0, "rgba(0,0,0,0.55)");
-      g.addColorStop(0.5, "rgba(0,0,0,0.22)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.save();
-      ctx.translate(w / 2, sy);
-      ctx.scale(1, 0.16);
-      ctx.translate(-w / 2, -sy);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(w / 2, sy, dw * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      // Sombra de contacto bajo los pies (solo si los pies están dentro del recorte)
+      const pies = this.op.alto * (this.op.suelo || 0.885);
+      if (pies <= rc.y + rc.alto) {
+        const sy = y + (pies - rc.y) * esc;
+        const radio = this.op.ancho * esc * 0.28;
+        const g = ctx.createRadialGradient(w / 2, sy, 0, w / 2, sy, radio);
+        g.addColorStop(0, "rgba(0,0,0,0.55)");
+        g.addColorStop(0.5, "rgba(0,0,0,0.22)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.save();
+        ctx.translate(w / 2, sy);
+        ctx.scale(1, 0.16);
+        ctx.translate(-w / 2, -sy);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(w / 2, sy, radio, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(im, x, y, dw, dh);
+      ctx.drawImage(im, rc.x, rc.y, rc.ancho, rc.alto, x, y, dw, dh);
       ctx.restore();
     }
 

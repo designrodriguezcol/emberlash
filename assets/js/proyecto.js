@@ -56,6 +56,8 @@ window.PROYECTO = {
 
   // Visor que aparece en la portada
   visorPortada: "render-final",
+  // Encuadre de la portada: de los muslos para arriba (píxeles del fotograma de 1348 × 1800)
+  portadaRecorte: { x: 0, y: 140, ancho: 1348, alto: 980 },
 
   // Visores 360°, en el orden del proceso.
   // carpeta: dónde están los fotogramas 0_0 … 0_(cantidad-1)
@@ -93,10 +95,10 @@ window.PROYECTO = {
       miniatura: "proceso/miniaturas/render-final-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Render final",
       descripcion: "Personaje terminado con materiales y texturas.",
-      carpeta: "emberlash",
+      carpeta: "visores/render-final",   // versión suavizada (sin el grano de la paleta)
       cantidad: 60,
       inicio: 30,
-      ext: "png",
+      ext: "webp",
       ancho: 1348,
       alto: 1800,
       suelo: 0.885
