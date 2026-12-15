@@ -128,8 +128,8 @@ img { display: block; max-width: 100%; }
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(60% 70% at 70% 55%, rgba(43, 69, 255, 0.16), transparent 70%),
-    radial-gradient(40% 50% at 70% 95%, rgba(10, 30, 255, 0.12), transparent 70%);
+    radial-gradient(60% 70% at 70% 55%, rgba(160, 160, 170, 0.12), transparent 70%),
+    radial-gradient(40% 50% at 70% 95%, rgba(160, 160, 170, 0.08), transparent 70%);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
@@ -252,7 +252,7 @@ img { display: block; max-width: 100%; }
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(60, 85, 255, 0.28) 0%, rgba(20, 40, 255, 0.08) 45%, transparent 70%);
+  background: radial-gradient(circle, rgba(160, 160, 170, 0.22) 0%, rgba(160, 160, 170, 0.06) 45%, transparent 70%);
   filter: blur(10px);
   pointer-events: none;
   animation: latido 6s ease-in-out infinite;
@@ -658,7 +658,7 @@ img { display: block; max-width: 100%; }
 .tarjeta-visor__escena {
   aspect-ratio: 3 / 4;
   background:
-    radial-gradient(60% 50% at 50% 50%, rgba(43, 69, 255, 0.12), transparent 70%),
+    radial-gradient(60% 50% at 50% 50%, rgba(160, 160, 170, 0.12), transparent 70%),
     linear-gradient(180deg, #141317, #0c0b0e);
 }
 
@@ -683,7 +683,7 @@ img { display: block; max-width: 100%; }
   height: 100svh;
   overflow: hidden;
   background:
-    radial-gradient(55% 65% at 50% 52%, rgba(43, 69, 255, 0.16), transparent 70%),
+    radial-gradient(55% 65% at 50% 52%, rgba(160, 160, 170, 0.12), transparent 70%),
     linear-gradient(180deg, #0b0a0c, #08080a);
 }
 
@@ -757,7 +757,7 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(55% 65% at 50% 52%, rgba(43, 69, 255, 0.14), transparent 70%),
+    radial-gradient(55% 65% at 50% 52%, rgba(160, 160, 170, 0.11), transparent 70%),
     #060608;
   opacity: 0;
   transition: opacity 0.25s;
@@ -892,7 +892,7 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
   right: 0;
   z-index: -1;
   cursor: zoom-in;
-  background: radial-gradient(60% 70% at 55% 45%, rgba(43, 69, 255, 0.16), transparent 70%);
+  background: radial-gradient(60% 70% at 55% 45%, rgba(160, 160, 170, 0.12), transparent 70%);
   /* se funde hacia la izquierda para que el texto encima se lea */
   mask-image: linear-gradient(90deg, transparent 0%, #000 26%, #000 100%);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%, #000 100%);
