@@ -596,9 +596,13 @@
   }
 
   // ---------- Compartir ----------
-  const URL_SITIO = "https://designrodriguezcol.github.io/emberlash/";
+  // Al compartir se usa la dirección con una marca de versión: si la miniatura cambia, se sube este
+  // número y las redes (sobre todo X) leen el enlace como nuevo en vez de usar su copia guardada.
+  const VERSION_COMPARTIR = 2;
+  const URL_BASE = "https://designrodriguezcol.github.io/emberlash/";
+  const URL_SITIO = `${URL_BASE}?c=${VERSION_COMPARTIR}`;
   const TEXTO = `${P.titulo} · ${P.subtitulo} por ${P.autor.nombreCompleto} — ${P.academia.nombre}`;
-  const IMAGEN = URL_SITIO + "assets/og/emberlash-compartir.jpg";   // miniatura que muestran las redes
+  const IMAGEN = URL_BASE + "assets/og/emberlash-compartir.jpg";   // miniatura que muestran las redes
 
   // En celular, la miniatura también se adjunta como imagen al compartir desde el menú del teléfono
   let archivoMiniatura = null;
