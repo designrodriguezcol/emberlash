@@ -196,6 +196,9 @@
     const pintar = () => {
       const arriba = (p + INCL / 2) * 100;
       const abajo = (p - INCL / 2) * 100;
+      // cada fase se recorta a su lado de la persiana: la fase 1 a la izquierda y la fase 2 a la derecha,
+      // así no se asoma ninguna por las zonas transparentes de la otra
+      imgA.style.clipPath = `polygon(0 0, ${arriba}% 0, ${abajo}% 100%, 0 100%)`;
       imgB.style.clipPath = `polygon(${arriba}% 0, 100% 0, 100% 100%, ${abajo}% 100%)`;
       l.setAttribute("x1", arriba); l.setAttribute("x2", abajo);
       perilla.style.left = `${p * 100}%`;
