@@ -553,9 +553,9 @@
       chispa.width = chispa.height = 32;
       const cg = chispa.getContext("2d");
       const gr = cg.createRadialGradient(16, 16, 0, 16, 16, 16);
-      gr.addColorStop(0, "rgba(255,190,120,1)");
-      gr.addColorStop(0.4, "rgba(255,90,31,0.6)");
-      gr.addColorStop(1, "rgba(255,60,20,0)");
+      gr.addColorStop(0, "rgba(205,212,255,1)");
+      gr.addColorStop(0.4, "rgba(43,69,255,0.65)");
+      gr.addColorStop(1, "rgba(0,0,255,0)");
       cg.fillStyle = gr;
       cg.fillRect(0, 0, 32, 32);
 
