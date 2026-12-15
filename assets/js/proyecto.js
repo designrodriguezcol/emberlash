@@ -12,7 +12,7 @@
 window.PROYECTO = {
   titulo: "Emberlash",
   subtitulo: "Modelado de personaje 3D",
-  tipo: "Presentación académica",
+  tipo: "Proyecto final de programa de arte digital para cine y videojuegos",
   anio: 2026,
 
   autor: {
