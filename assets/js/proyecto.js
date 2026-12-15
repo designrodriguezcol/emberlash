@@ -24,7 +24,8 @@ window.PROYECTO = {
 
   academia: {
     nombre: "Academy by Polygonus",
-    web: "https://www.academy.polygon.us/"
+    web: "https://www.academy.polygon.us/",
+    grupo: "Arte - LATAM C3"
   },
 
   descripcion:
