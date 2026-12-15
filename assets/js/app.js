@@ -108,10 +108,19 @@
     if (v.descripcion) info.append(el("p", null, v.descripcion));
     const abrir = el("a", "enlace-visor", "Pantalla completa");
     abrir.href = urlCompleta(v);
+    abrir.target = "_blank";
+    abrir.rel = "noopener";
     info.append(abrir);
     art.append(info);
     rejilla.append(art);
     pendientes.set(escena, v);
     observador.observe(escena);
+  });
+
+  // Regla general: todo enlace que no sea a una sección de esta misma página se abre en otra pestaña
+  document.querySelectorAll("a[href]").forEach((a) => {
+    if (a.getAttribute("href").startsWith("#")) return;
+    a.target = "_blank";
+    if (!a.rel) a.rel = "noopener noreferrer";
   });
 })();

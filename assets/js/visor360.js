@@ -65,7 +65,7 @@
           <button type="button" data-accion="menos" aria-label="Alejar">${ICONOS.menos}</button>
           <button type="button" data-accion="mas" aria-label="Acercar">${ICONOS.mas}</button>
           <button type="button" data-accion="reiniciar" aria-label="Volver a la vista inicial">${ICONOS.reiniciar}</button>
-          ${this.op.pantallaCompleta ? `<a href="${this.op.pantallaCompleta}" aria-label="Abrir a pantalla completa">${ICONOS.completa}</a>` : ""}
+          ${this.op.pantallaCompleta ? `<a href="${this.op.pantallaCompleta}" target="_blank" rel="noopener" aria-label="Abrir a pantalla completa">${ICONOS.completa}</a>` : ""}
         </div>`;
       this.lienzo = r.querySelector(".escenario__modelo");
       this.lienzo.setAttribute("aria-label", this.op.titulo || "Modelo 3D");
