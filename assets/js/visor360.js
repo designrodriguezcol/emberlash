@@ -1,0 +1,361 @@
+/*
+  Visor 360° de Javi Graphero
+  Gira una secuencia de fotogramas PNG transparentes sobre un escenario propio.
+  Uso: new Visor360(contenedor, { carpeta, cantidad, inicio, ext, ancho, alto, ... })
+*/
+(function () {
+  const ICONOS = {
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    pausa: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+    mas: '<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>',
+    menos: '<svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg>',
+    reiniciar: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
+    completa: '<svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>',
+    mano: '<svg viewBox="0 0 24 24"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>'
+  };
+
+  const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  class Visor360 {
+    constructor(raiz, op) {
+      this.op = Object.assign(
+        {
+          inicio: 0,
+          ext: "png",
+          sensibilidad: 6,      // píxeles de arrastre por fotograma
+          invertir: true,        // igual que el visor de KeyShot
+          autoRotar: true,
+          velocidadAuto: 0.012,  // fotogramas por milisegundo
+          zoomMax: 2.4,
+          brasas: false,
+          pantallaCompleta: null // url para el botón de pantalla completa
+        },
+        op
+      );
+      this.raiz = raiz;
+      this.n = this.op.cantidad;
+      this.pos = this.op.inicio;
+      this.vel = 0;
+      this.zoom = 1;
+      this.foco = { x: 0.5, y: 0.45 };
+      this.imgs = new Array(this.n);
+      this.cargadas = 0;
+      this.autoActivo = this.op.autoRotar && !reducido;
+      this.ultimaInteraccion = 0;
+      this.construir();
+      this.cargar();
+      this.eventos();
+      this.ciclo = this.ciclo.bind(this);
+      this.tPrevio = performance.now();
+      requestAnimationFrame(this.ciclo);
+    }
+
+    construir() {
+      const r = this.raiz;
+      r.classList.add("escenario");
+      r.innerHTML = `
+        ${this.op.brasas ? '<canvas class="escenario__brasas" aria-hidden="true"></canvas>' : ""}
+        <div class="escenario__halo" aria-hidden="true"></div>
+        <canvas class="escenario__modelo" role="img"></canvas>
+        <div class="escenario__carga"><span></span><em>Cargando 0%</em></div>
+        <div class="escenario__pista">${ICONOS.mano}<span>Arrastra para girar</span></div>
+        <div class="escenario__angulo" aria-hidden="true"><i></i></div>
+        <div class="escenario__controles">
+          <button type="button" data-accion="auto" aria-label="Pausar giro automático">${this.autoActivo ? ICONOS.pausa : ICONOS.play}</button>
+          <button type="button" data-accion="menos" aria-label="Alejar">${ICONOS.menos}</button>
+          <button type="button" data-accion="mas" aria-label="Acercar">${ICONOS.mas}</button>
+          <button type="button" data-accion="reiniciar" aria-label="Volver a la vista inicial">${ICONOS.reiniciar}</button>
+          ${this.op.pantallaCompleta ? `<a href="${this.op.pantallaCompleta}" aria-label="Abrir a pantalla completa">${ICONOS.completa}</a>` : ""}
+        </div>`;
+      this.lienzo = r.querySelector(".escenario__modelo");
+      this.lienzo.setAttribute("aria-label", this.op.titulo || "Modelo 3D");
+      this.ctx = this.lienzo.getContext("2d");
+      this.carga = r.querySelector(".escenario__carga");
+      this.pista = r.querySelector(".escenario__pista");
+      this.barra = r.querySelector(".escenario__angulo i");
+      this.btnAuto = r.querySelector('[data-accion="auto"]');
+      if (this.op.brasas && !reducido) this.iniciarBrasas(r.querySelector(".escenario__brasas"));
+
+      this.ajustar = this.ajustar.bind(this);
+      new ResizeObserver(this.ajustar).observe(r);
+      this.ajustar();
+    }
+
+    ruta(i) {
+      return `${this.op.carpeta}/0_${i}.${this.op.ext}`;
+    }
+
+    cargar() {
+      // Primero el fotograma inicial, luego el resto en orden de cercanía
+      const orden = [this.op.inicio];
+      for (let d = 1; orden.length < this.n; d++) {
+        orden.push((this.op.inicio + d) % this.n);
+        if (orden.length < this.n) orden.push((this.op.inicio - d + this.n) % this.n);
+      }
+      orden.forEach((i) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => {
+          this.imgs[i] = im;
+          this.cargadas++;
+          this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
+          this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
+          if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
+          this.sucio = true;
+        };
+        im.src = this.ruta(i);
+      });
+    }
+
+    ajustar() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const { width, height } = this.raiz.getBoundingClientRect();
+      this.w = width;
+      this.h = height;
+      this.lienzo.width = Math.round(width * dpr);
+      this.lienzo.height = Math.round(height * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.sucio = true;
+    }
+
+    interactuar() {
+      this.ultimaInteraccion = performance.now();
+      this.raiz.classList.add("ya-interactuo");
+    }
+
+    eventos() {
+      const l = this.lienzo;
+      let arrastre = null;
+
+      l.addEventListener("pointerdown", (e) => {
+        arrastre = { x: e.clientX, pos: this.pos, t: performance.now(), ultX: e.clientX };
+        this.vel = 0;
+        l.setPointerCapture(e.pointerId);
+        this.raiz.classList.add("arrastrando");
+        this.interactuar();
+      });
+
+      l.addEventListener("pointermove", (e) => {
+        if (!arrastre) return;
+        const signo = this.op.invertir ? -1 : 1;
+        const ahora = performance.now();
+        const dt = Math.max(ahora - arrastre.t, 1);
+        const paso = ((e.clientX - arrastre.ultX) / this.op.sensibilidad) * signo;
+        this.vel = 0.8 * this.vel + 0.2 * (paso / dt);
+        arrastre.t = ahora;
+        arrastre.ultX = e.clientX;
+        this.pos = arrastre.pos + ((e.clientX - arrastre.x) / this.op.sensibilidad) * signo;
+        this.sucio = true;
+        this.interactuar();
+      });
+
+      const soltar = () => {
+        if (!arrastre) return;
+        arrastre = null;
+        this.raiz.classList.remove("arrastrando");
+        this.interactuar();
+      };
+      l.addEventListener("pointerup", soltar);
+      l.addEventListener("pointercancel", soltar);
+
+      l.addEventListener("dblclick", (e) => {
+        const r = l.getBoundingClientRect();
+        if (this.zoom > 1.05) this.ponerZoom(1);
+        else this.ponerZoom(2, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+        this.interactuar();
+      });
+
+      // Rueda: solo acerca con Ctrl/⌘ para no secuestrar el scroll de la página
+      l.addEventListener(
+        "wheel",
+        (e) => {
+          if (!(e.ctrlKey || e.metaKey)) return;
+          e.preventDefault();
+          const r = l.getBoundingClientRect();
+          this.ponerZoom(this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+          this.interactuar();
+        },
+        { passive: false }
+      );
+
+      this.raiz.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-accion]");
+        if (!b) return;
+        const a = b.dataset.accion;
+        if (a === "auto") this.alternarAuto();
+        if (a === "mas") this.ponerZoom(this.zoom * 1.3);
+        if (a === "menos") this.ponerZoom(this.zoom / 1.3);
+        if (a === "reiniciar") {
+          this.ponerZoom(1);
+          this.objetivo = this.op.inicio;
+        }
+        this.interactuar();
+      });
+
+      // Teclado
+      this.lienzo.tabIndex = 0;
+      this.lienzo.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") this.pos += this.op.invertir ? 1 : -1;
+        else if (e.key === "ArrowRight") this.pos += this.op.invertir ? -1 : 1;
+        else return;
+        e.preventDefault();
+        this.sucio = true;
+        this.interactuar();
+      });
+
+      // Pausar cuando no se ve
+      new IntersectionObserver(([en]) => (this.visible = en.isIntersecting)).observe(this.raiz);
+    }
+
+    alternarAuto() {
+      this.autoActivo = !this.autoActivo;
+      this.btnAuto.innerHTML = this.autoActivo ? ICONOS.pausa : ICONOS.play;
+      this.btnAuto.setAttribute("aria-label", this.autoActivo ? "Pausar giro automático" : "Activar giro automático");
+    }
+
+    ponerZoom(z, fx, fy) {
+      this.zoom = Math.min(this.op.zoomMax, Math.max(1, z));
+      if (fx != null) this.foco = { x: fx, y: fy };
+      if (this.zoom === 1) this.foco = { x: 0.5, y: 0.45 };
+      this.sucio = true;
+    }
+
+    ciclo(t) {
+      const dt = Math.min(t - this.tPrevio, 50);
+      this.tPrevio = t;
+
+      if (this.visible !== false) {
+        const quieto = t - this.ultimaInteraccion > 3500;
+        const arrastrando = this.raiz.classList.contains("arrastrando");
+
+        if (this.objetivo != null) {
+          // Volver suave a la vista inicial por el camino más corto
+          let d = ((this.objetivo - this.pos) % this.n + this.n * 1.5) % this.n - this.n / 2;
+          this.pos += d * 0.12;
+          if (Math.abs(d) < 0.05) this.objetivo = null;
+          this.sucio = true;
+        } else if (!arrastrando && Math.abs(this.vel) > 0.0004) {
+          this.pos += this.vel * dt;
+          this.vel *= Math.pow(0.94, dt / 16);
+          this.sucio = true;
+        } else if (!arrastrando && this.autoActivo && quieto && this.cargadas === this.n) {
+          this.pos += this.op.velocidadAuto * dt * (this.op.invertir ? 1 : -1);
+          this.sucio = true;
+        }
+
+        // Zoom suave
+        this.zoomVisible = this.zoomVisible || 1;
+        const dz = this.zoom - this.zoomVisible;
+        if (Math.abs(dz) > 0.001) {
+          this.zoomVisible += dz * 0.18;
+          this.sucio = true;
+        }
+
+        if (this.sucio) this.dibujar();
+      }
+      requestAnimationFrame(this.ciclo);
+    }
+
+    dibujar() {
+      this.sucio = false;
+      const { ctx, w, h } = this;
+      ctx.clearRect(0, 0, w, h);
+
+      const i = ((Math.round(this.pos) % this.n) + this.n) % this.n;
+      let im = this.imgs[i];
+      if (!im) {
+        // Mientras carga, mostrar el fotograma listo más cercano
+        for (let d = 1; d < this.n && !im; d++) im = this.imgs[(i + d) % this.n] || this.imgs[(i - d + this.n) % this.n];
+      }
+      // la marca mide 10% de la barra: recorre 0%–900% de su propio ancho
+      this.barra.style.transform = `translateX(${(i / (this.n - 1)) * 900}%)`;
+      if (!im) return;
+
+      const esc = Math.min(w / this.op.ancho, h / this.op.alto);
+      const dw = this.op.ancho * esc;
+      const dh = this.op.alto * esc;
+      const z = this.zoomVisible || 1;
+      const fx = this.foco.x * w;
+      const fy = this.foco.y * h;
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.scale(z, z);
+      ctx.translate(-fx, -fy);
+
+      const x = (w - dw) / 2;
+      const y = (h - dh) / 2;
+
+      // Sombra de contacto bajo los pies
+      const sy = y + dh * (this.op.suelo || 0.885);
+      const g = ctx.createRadialGradient(w / 2, sy, 0, w / 2, sy, dw * 0.28);
+      g.addColorStop(0, "rgba(0,0,0,0.55)");
+      g.addColorStop(0.5, "rgba(0,0,0,0.22)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.save();
+      ctx.translate(w / 2, sy);
+      ctx.scale(1, 0.16);
+      ctx.translate(-w / 2, -sy);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(w / 2, sy, dw * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(im, x, y, dw, dh);
+      ctx.restore();
+    }
+
+    iniciarBrasas(c) {
+      const ctx = c.getContext("2d");
+      let W = 0, H = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const ajustar = () => {
+        const r = c.getBoundingClientRect();
+        W = r.width; H = r.height;
+        c.width = W * dpr; c.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      new ResizeObserver(ajustar).observe(c);
+      ajustar();
+
+      const nueva = (inicio) => ({
+        x: Math.random() * W,
+        y: inicio ? Math.random() * H : H + 10,
+        r: 0.6 + Math.random() * 1.8,
+        v: 0.15 + Math.random() * 0.45,
+        osc: Math.random() * Math.PI * 2,
+        vida: 0.4 + Math.random() * 0.6
+      });
+      const brasas = Array.from({ length: 46 }, () => nueva(true));
+
+      const paso = () => {
+        if (this.visible !== false) {
+          ctx.clearRect(0, 0, W, H);
+          ctx.globalCompositeOperation = "lighter";
+          for (const b of brasas) {
+            b.y -= b.v;
+            b.osc += 0.02;
+            b.x += Math.sin(b.osc) * 0.3;
+            const alto = 1 - b.y / H;
+            const a = Math.max(0, b.vida * (1 - alto * 0.9));
+            if (b.y < -10 || a <= 0.01) Object.assign(b, nueva(false));
+            const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 4);
+            g.addColorStop(0, `rgba(255,190,120,${a})`);
+            g.addColorStop(0.4, `rgba(255,90,31,${a * 0.6})`);
+            g.addColorStop(1, "rgba(255,60,20,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r * 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    }
+  }
+
+  window.Visor360 = Visor360;
+})();

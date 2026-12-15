@@ -21,35 +21,16 @@
     a.href = P.autor.portafolio;
   });
 
-  // Visor (iframe con crédito al autor)
-  function crearVisor(v, { principal = false } = {}) {
-    const marco = el("div", "visor");
-    marco.style.aspectRatio = `${v.ancho} / ${v.alto}`;
-
-    const iframe = document.createElement("iframe");
-    iframe.src = v.src;
-    iframe.title = `${P.titulo} — ${v.titulo}`;
-    iframe.setAttribute("scrolling", "no");
-    iframe.setAttribute("allowfullscreen", "");
-    if (!principal) iframe.loading = "lazy";
-    marco.appendChild(iframe);
-
-    const credito = el("a", "visor__credito");
-    credito.href = P.autor.portafolio;
-    credito.target = "_blank";
-    credito.rel = "noopener noreferrer";
-    credito.append(el("span", null, "3D Model by "), el("strong", null, P.autor.usuario));
-    marco.appendChild(credito);
-
-    return marco;
-  }
-
   const visores = P.visores || [];
   const porId = Object.fromEntries(visores.map((v) => [v.id, v]));
+  const urlCompleta = (v) => `visor.html?id=${encodeURIComponent(v.id)}`;
 
-  // Portada
+  // Portada: visor principal con brasas
   if (visores[0]) {
-    document.getElementById("visor-principal").appendChild(crearVisor(visores[0], { principal: true }));
+    new Visor360(document.getElementById("visor-principal"), Object.assign({}, visores[0], {
+      brasas: true,
+      pantallaCompleta: urlCompleta(visores[0])
+    }));
   }
 
   // Proceso
@@ -86,7 +67,7 @@
     }
 
     if (etapa.visor && porId[etapa.visor]) {
-      const ir = el("a", "enlace-visor", `Ver visor · ${porId[etapa.visor].titulo}`);
+      const ir = el("a", "enlace-visor", `Girar el modelo · ${porId[etapa.visor].titulo}`);
       ir.href = `#visor-${etapa.visor}`;
       cuerpo.append(ir);
     }
@@ -95,20 +76,37 @@
     lista.append(li);
   });
 
-  // Visores
+  // Visores: se crean cuando se acercan a la pantalla para no cargar todo al inicio
   const rejilla = document.getElementById("lista-visores");
+  const pendientes = new Map();
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      entradas.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const v = pendientes.get(en.target);
+        if (!v) return;
+        pendientes.delete(en.target);
+        observador.unobserve(en.target);
+        new Visor360(en.target, Object.assign({}, v, { pantallaCompleta: urlCompleta(v) }));
+      });
+    },
+    { rootMargin: "300px" }
+  );
+
   visores.forEach((v) => {
     const art = el("article", "tarjeta-visor");
     art.id = `visor-${v.id}`;
-    art.append(crearVisor(v));
+    const escena = el("div", "tarjeta-visor__escena");
+    art.append(escena);
     const info = el("div", "tarjeta-visor__info");
     info.append(el("h3", null, v.titulo));
     if (v.descripcion) info.append(el("p", null, v.descripcion));
-    const abrir = el("a", "enlace-visor", "Abrir a pantalla completa");
-    abrir.href = v.src;
-    abrir.target = "_blank";
+    const abrir = el("a", "enlace-visor", "Pantalla completa");
+    abrir.href = urlCompleta(v);
     info.append(abrir);
     art.append(info);
     rejilla.append(art);
+    pendientes.set(escena, v);
+    observador.observe(escena);
   });
 })();
