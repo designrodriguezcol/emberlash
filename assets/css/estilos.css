@@ -1116,3 +1116,16 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
 @media (max-width: 900px) {
   .etapa__medio--comparar { mask-image: linear-gradient(180deg, #000 60%, transparent 100%); -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 100%); }
 }
+
+/* Velo oscuro detrás del texto de las etapas destacadas para que siempre se lea sobre la imagen */
+@media (min-width: 901px) {
+  .etapa--destacada::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.75) 32%, rgba(8, 8, 10, 0.25) 50%, transparent 62%);
+  }
+  .etapa--destacada .etapa__contenido { z-index: 1; }
+}
