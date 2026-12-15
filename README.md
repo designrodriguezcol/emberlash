@@ -1,6 +1,6 @@
 # Emberlash — Presentación académica
 
-Presentación del personaje 3D **Emberlash**, por **Javi Graphero** ([javigraphero.com](https://javigraphero.com)), para **Academy by Polygonus**.
+Presentación del personaje 3D **Emberlash**, por **Javigraphero** ([javigraphero.com](https://javigraphero.com)), para **Academy by Polygonus**.
 
 Sitio publicado: https://designrodriguezcol.github.io/emberlash/
 
@@ -16,7 +16,7 @@ assets/js/proyecto.js   TODO el contenido (textos, etapas, visores)
 assets/js/visor360.js   Visor 360° propio (fondo transparente, inercia, zoom)
 assets/js/app.js        Arma la página a partir de proyecto.js
 assets/css/estilos.css  Estilos
-assets/logos/           Logos de la academia y de Javi Graphero
+assets/logos/           Logos de la academia y de Javigraphero
 proceso/                Imágenes del proceso de modelado
 ```
 

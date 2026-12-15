@@ -1,5 +1,5 @@
 /*
-  Visor 360° de Javi Graphero
+  Visor 360° de Javigraphero
   Gira una secuencia de fotogramas PNG transparentes sobre un escenario propio.
   Uso: new Visor360(contenedor, { carpeta, cantidad, inicio, ext, ancho, alto, ... })
 */

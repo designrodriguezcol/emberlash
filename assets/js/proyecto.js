@@ -16,7 +16,7 @@ window.PROYECTO = {
   anio: 2026,
 
   autor: {
-    nombre: "Javi Graphero",
+    nombre: "Javigraphero",
     usuario: "@javigraphero",
     portafolio: "https://javigraphero.com"
   },
