@@ -598,7 +598,26 @@
   // ---------- Compartir ----------
   const URL_SITIO = "https://designrodriguezcol.github.io/emberlash/";
   const TEXTO = `${P.titulo} · ${P.subtitulo} por ${P.autor.nombreCompleto} — ${P.academia.nombre}`;
-  const IMAGEN = URL_SITIO + "assets/og/emberlash-og.jpg";
+  const IMAGEN = URL_SITIO + "assets/og/emberlash-compartir.jpg";   // miniatura que muestran las redes
+
+  // En celular, la miniatura también se adjunta como imagen al compartir desde el menú del teléfono
+  let archivoMiniatura = null;
+  const prepararMiniatura = () => {
+    if (archivoMiniatura || !navigator.canShare) return;
+    fetch("assets/og/emberlash-compartir.jpg").then((r) => r.blob()).then((b) => {
+      const f = new File([b], "emberlash.jpg", { type: "image/jpeg" });
+      if (navigator.canShare({ files: [f] })) archivoMiniatura = f;
+    }).catch(() => {});
+  };
+  const compartirNativo = async () => {
+    const datos = { title: P.titulo, text: `${TEXTO}\n${URL_SITIO}`, url: URL_SITIO };
+    if (archivoMiniatura) datos.files = [archivoMiniatura];
+    try { await navigator.share(datos); }
+    catch (err) {
+      // si la app no acepta la imagen, se comparte solo el enlace
+      if (datos.files && err && err.name !== "AbortError") { try { delete datos.files; await navigator.share(datos); } catch (_) {} }
+    }
+  };
   const e = encodeURIComponent;
   const tactilCompartir = window.matchMedia("(pointer: coarse)").matches;
   const ICONO_CORREO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 7l8.5 6.5L20.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -611,7 +630,7 @@
     { k: "instagram", nombre: "Instagram", accion: async () => {
         // Instagram no permite compartir enlaces desde la web: en celular se usa el menú del sistema
         // (que incluye la app de Instagram); en computador se copia el enlace y se abre Instagram.
-        if (tactilCompartir && navigator.share) { try { await navigator.share({ title: P.titulo, text: TEXTO, url: URL_SITIO }); } catch (_) {} return; }
+        if (tactilCompartir && navigator.share) { await compartirNativo(); return; }
         await copiar(URL_SITIO);
         aviso("Enlace copiado. Pégalo en tu historia, publicación o mensaje de Instagram.");
         window.open("https://www.instagram.com/", "_blank", "noopener");
@@ -627,7 +646,14 @@
   ];
 
   function abrirCompartir() {
+    prepararMiniatura();
     abrirDialogo("Compartir", (cuerpo) => {
+      // vista previa de la miniatura que se verá al compartir
+      const previa = el("img", "compartir__miniatura");
+      previa.src = "assets/og/emberlash-compartir.jpg";
+      previa.alt = "Miniatura que se verá al compartir";
+      previa.width = 1200; previa.height = 630;
+      cuerpo.append(previa);
       const rejillaRedes = el("div", "compartir");
       opcionesCompartir.forEach((o) => {
         const nodo = o.url ? el("a", "compartir__opcion") : el("button", "compartir__opcion");
@@ -643,7 +669,7 @@
         mas.type = "button";
         mas.style.setProperty("--marca", "#7c86ff");
         mas.innerHTML = `<span class="compartir__icono">${ICONO_MAS}</span><span>Más</span>`;
-        mas.addEventListener("click", async () => { try { await navigator.share({ title: P.titulo, text: TEXTO, url: URL_SITIO }); } catch (_) {} });
+        mas.addEventListener("click", compartirNativo);
         rejillaRedes.append(mas);
       }
       // Copiar enlace
