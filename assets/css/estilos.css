@@ -1129,3 +1129,23 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
   }
   .etapa--destacada .etapa__contenido { z-index: 1; }
 }
+
+/* ---------- Visores en dos columnas en celular ---------- */
+@media (max-width: 640px) {
+  .rejilla-visores { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tarjeta-visor { border-radius: 14px; }
+  .tarjeta-visor__info { padding: 10px 12px 14px; }
+  .tarjeta-visor h3 { font-size: 15px; line-height: 1.25; }
+  .tarjeta-visor p { font-size: 12px; line-height: 1.4; }
+  .tarjeta-visor .enlace-visor { margin-top: 8px; font-size: 11px; }
+  /* en tarjetas pequeñas solo quedan pausar y pantalla completa; el zoom está en la vista completa */
+  .tarjeta-visor__escena .escenario__controles { top: 8px; right: 8px; gap: 2px; padding: 3px; }
+  .tarjeta-visor__escena .escenario__controles [data-accion="mas"],
+  .tarjeta-visor__escena .escenario__controles [data-accion="menos"],
+  .tarjeta-visor__escena .escenario__controles [data-accion="reiniciar"] { display: none; }
+  .tarjeta-visor__escena .escenario__controles button { width: 30px; height: 30px; }
+  .tarjeta-visor__escena .escenario__controles svg { width: 15px; height: 15px; }
+  .tarjeta-visor__escena .escenario__pista { bottom: 30px; padding: 5px 10px; font-size: 11px; gap: 5px; }
+  .tarjeta-visor__escena .escenario__pista svg { width: 13px; height: 13px; }
+  .tarjeta-visor__escena .escenario__angulo { width: 70px; bottom: 14px; }
+}
