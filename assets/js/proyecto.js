@@ -29,7 +29,7 @@ window.PROYECTO = {
   },
 
   descripcion:
-    "Recorrido por el proceso de creación de Emberlash, desde el blocking hasta el render final que se puede girar en 360°.",
+    "Recorrido por el proceso de creación de Emberlash, desde el concepto y el blocking hasta el esculpido y el render final que se puede girar en 360°.",
 
   // Programas usados. "icono" es la ruta del logo; "descripcion" aparece en la nube.
   herramientas: [
@@ -92,6 +92,19 @@ window.PROYECTO = {
       suelo: 0.882
     },
     {
+      id: "esculpido-fase-2",
+      miniatura: "proceso/miniaturas/esculpido-fase-2-37.webp",   // fotograma 37, de la cintura para arriba
+      titulo: "Esculpido · Fase 2",
+      descripcion: "Esculpido final: cabello, arnés, hombreras y accesorios.",
+      carpeta: "visores/esculpido-fase-2",
+      cantidad: 60,
+      inicio: 30,
+      ext: "webp",
+      ancho: 1348,
+      alto: 1800,
+      suelo: 0.882
+    },
+    {
       id: "render-final",
       miniatura: "proceso/miniaturas/render-final-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Render final",
@@ -128,10 +141,10 @@ window.PROYECTO = {
     },
     {
       titulo: "Esculpido",
-      estado: "en-progreso",             // "pendiente" | "en-progreso" | "listo"
-      descripcion: "El esculpido se trabaja en tres fases. Fase 1: cuerpo base, con la anatomía y los volúmenes principales.",
+      estado: "listo",                   // "pendiente" | "en-progreso" | "listo"
+      descripcion: "El esculpido se trabajó en dos fases. Fase 1: cuerpo base, con la anatomía y los volúmenes principales. Fase 2: esculpido final, con el cabello, el arnés, las hombreras y los accesorios.",
       imagenes: [],
-      visores: ["esculpido-fase-1"]      // aquí se suman la fase 2 y la fase 3
+      visores: ["esculpido-fase-1", "esculpido-fase-2"]
     },
     { titulo: "Retopología y UVs", estado: "pendiente", descripcion: "", imagenes: [] },
     { titulo: "Texturizado y materiales", estado: "pendiente", descripcion: "", imagenes: [] },
