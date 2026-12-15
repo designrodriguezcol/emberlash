@@ -1,13 +1,10 @@
 /*
   Aviso de contenido explícito (+18)
   Se carga en el <head>: desenfoca la página de inmediato y muestra el aviso
-  hasta que la persona pulse "Acepto". La aceptación se recuerda en este navegador.
+  hasta que la persona pulse "Acepto". Aparece en cada visita.
 */
 (function () {
-  const CLAVE = "emberlash-mayor-18";
-  let aceptado = false;
-  try { aceptado = localStorage.getItem(CLAVE) === "si"; } catch (e) {}
-  if (aceptado) return;
+  try { localStorage.removeItem("emberlash-mayor-18"); } catch (e) {}  // limpia la aceptación guardada antes
 
   const raiz = document.documentElement;
   raiz.classList.add("edad-bloqueado");
@@ -35,7 +32,6 @@
     const boton = aviso.querySelector("button");
     boton.focus();
     boton.addEventListener("click", () => {
-      try { localStorage.setItem(CLAVE, "si"); } catch (e) {}
       resto.forEach((n) => n.removeAttribute("inert"));
       raiz.classList.remove("edad-bloqueado");
       aviso.classList.add("aviso-edad--saliendo");

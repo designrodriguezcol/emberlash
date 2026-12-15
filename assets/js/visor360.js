@@ -16,11 +16,29 @@
 
   const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Imágenes compartidas entre visores: si dos visores (o la pantalla completa) usan los mismos
+  // fotogramas, se descargan y decodifican una sola vez.
+  const IMAGENES = new Map();
+  function obtenerImagen(url) {
+    if (!IMAGENES.has(url)) {
+      IMAGENES.set(url, new Promise((ok) => {
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => ok(im), () => ok(im));
+        im.onerror = () => ok(null);
+        im.src = url;
+      }));
+    }
+    return IMAGENES.get(url);
+  }
+
   // Cola compartida por todos los visores: las copias reducidas se preparan de a una,
   // en los ratos libres, para que la página nunca se congele mientras cargan.
   const cola = [];
   let ocupada = false;
-  const libre = window.requestIdleCallback || ((f) => setTimeout(f, 16));
+  // Mientras está la pantalla de carga se procesan sin pausas; después, en los ratos libres
+  const enCarga = () => document.body && document.body.classList.contains("cargando");
+  const libre = (f) => (enCarga() || !window.requestIdleCallback ? setTimeout(f, 0) : requestIdleCallback(f, { timeout: 120 }));
   function encolar(tarea) {
     cola.push(tarea);
     if (!ocupada) siguiente();
@@ -29,7 +47,7 @@
     const t = cola.shift();
     if (!t) { ocupada = false; return; }
     ocupada = true;
-    libre(() => t().catch(() => {}).then(siguiente), { timeout: 200 });
+    libre(() => t().catch(() => {}).then(siguiente));
   }
 
   class Visor360 {
@@ -122,24 +140,28 @@
         if (orden.length < this.n) orden.push((this.op.inicio - d + this.n) % this.n);
       }
       orden.forEach((i) => {
-        const im = new Image();
-        im.decoding = "async";
-        im.onload = () => {
-          // decodificar fuera del hilo principal antes de usarla, para que el primer dibujo no tironee
-          const listo = () => {
-            if (!this.vivo) return;
-            this.imgs[i] = im;
-            this.cargadas++;
-            this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
-            this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
-            if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
-            this.prepararCopia(i);
-            this.sucio = true;
-          };
-          (im.decode ? im.decode() : Promise.resolve()).then(listo, listo);
-        };
-        im.src = this.ruta(i);
+        obtenerImagen(this.ruta(i)).then((im) => {
+          if (!this.vivo) return;
+          if (im) this.imgs[i] = im;
+          this.cargadas++;
+          this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
+          this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
+          if (this.cargadas === this.n) this.raiz.classList.add("es-listo");
+          this.prepararCopia(i);
+          this.sucio = true;
+        });
       });
+    }
+
+    // Avance de 0 a 1: mitad descarga/decodificación, mitad copias optimizadas
+    progreso() {
+      const copias = this.copias ? this.copias.filter(Boolean).length : 0;
+      const sinCopias = !window.createImageBitmap;
+      return sinCopias ? this.cargadas / this.n : (this.cargadas / this.n) * 0.5 + (copias / this.n) * 0.5;
+    }
+
+    estaListo() {
+      return this.progreso() >= 0.999;
     }
 
     // Tamaño (en píxeles del dispositivo) al que se dibuja el modelo sin zoom
@@ -303,7 +325,7 @@
       const dt = Math.min(t - this.tPrevio, 50);
       this.tPrevio = t;
 
-      if (this.visible !== false) {
+      if (this.visible !== false && !document.body.classList.contains("cargando")) {
         const quieto = t - this.ultimaInteraccion > 3500;
         const arrastrando = this.raiz.classList.contains("arrastrando");
 

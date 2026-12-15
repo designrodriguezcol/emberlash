@@ -378,23 +378,9 @@
     lista.append(li);
   });
 
-  // Visores: se crean cuando se acercan a la pantalla para no cargar todo al inicio
+  // Visores de la rejilla: se crean desde el inicio para que queden listos durante la pantalla de carga
   const rejilla = document.getElementById("lista-visores");
-  const pendientes = new Map();
-  const observador = new IntersectionObserver(
-    (entradas) => {
-      entradas.forEach((en) => {
-        if (!en.isIntersecting) return;
-        const v = pendientes.get(en.target);
-        if (!v) return;
-        pendientes.delete(en.target);
-        observador.unobserve(en.target);
-        new Visor360(en.target, Object.assign({}, v, { alAmpliar: () => verVisorCompleto(v) }));
-      });
-    },
-    { rootMargin: "300px" }
-  );
-
+  const todosLosVisores = [];
   visores.forEach((v) => {
     const art = el("article", "tarjeta-visor");
     art.id = `visor-${v.id}`;
@@ -409,8 +395,7 @@
     info.append(abrir);
     art.append(info);
     rejilla.append(art);
-    pendientes.set(escena, v);
-    observador.observe(escena);
+    todosLosVisores.push(new Visor360(escena, Object.assign({}, v, { alAmpliar: () => verVisorCompleto(v) })));
   });
 
   // Herramientas con nube descriptiva
@@ -527,12 +512,15 @@
   window.addEventListener("scroll", revisarArriba, { passive: true });
   revisarArriba();
 
+  // Acceso a los visores desde la consola (útil para revisar su estado)
+  window.EMBERLASH = { visores: [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores].filter(Boolean) };
+
   // ---------- Pantalla de carga: espera a que la página esté lista ----------
   const carga = document.getElementById("carga");
   if (carga) {
     const inicio = performance.now();
     const MINIMO = 1600;   // tiempo mínimo para que se vea la animación
-    const MAXIMO = 20000;  // nunca esperar más de esto
+    const MAXIMO = 60000;  // nunca esperar más de esto
     const porcentaje = document.getElementById("carga-porcentaje");
     const barraCarga = carga.querySelector(".carga__barra i");
 
@@ -547,9 +535,10 @@
     const progreso = () => {
       const pImg = imagenes.length ? imagenes.filter((i) => i.complete).length / imagenes.length : 1;
       const pVid = videos.length ? videos.filter(videoListo).length / videos.length : 1;
-      const pVisor = typeof visorPortada !== "undefined" && visorPortada ? visorPortada.cargadas / visorPortada.n : 1;
+      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores].filter(Boolean);
+      const pVisores = lista.length ? lista.reduce((a, v) => a + Math.min(1, v.progreso()), 0) / lista.length : 1;
       const pBase = (paginaCargada ? 0.5 : 0) + (fuentes ? 0.5 : 0);
-      return pVisor * 0.6 + pImg * 0.2 + pVid * 0.1 + pBase * 0.1;
+      return pVisores * 0.8 + pImg * 0.1 + pVid * 0.05 + pBase * 0.05;
     };
 
     let mostrado = 0;
