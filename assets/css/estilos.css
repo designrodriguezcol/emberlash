@@ -1547,3 +1547,52 @@ body.cargando { overflow: hidden; }
 }
 
 .compartir__miniatura { display: block; width: 100%; height: auto; margin-bottom: 16px; border-radius: 12px; border: 1px solid var(--linea); }
+
+
+/* ---------- Controles del visor con alto contraste ----------
+   Botones (pausa, zoom, reiniciar, pantalla completa), cerrar visor y la pista "Arrastra para girar":
+   fondo casi opaco, borde azul visible, sombra que los despega del modelo e íconos blancos puros. */
+.escenario__controles {
+  background: rgba(20, 22, 50, 0.94);
+  border: 2px solid #5b6bff;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 28px rgba(43, 69, 255, 0.6);
+  opacity: 1;
+}
+
+.escenario__controles button,
+.escenario__controles a { color: #ffffff; }
+
+.escenario__controles svg { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+
+.escenario__controles button:hover,
+.escenario__controles a:hover,
+.escenario__controles button:focus-visible,
+.escenario__controles a:focus-visible { background: var(--acento-brillo); color: #ffffff; outline: none; }
+
+.escenario__pista {
+  background: rgba(20, 22, 50, 0.94);
+  border: 2px solid #5b6bff;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 28px rgba(43, 69, 255, 0.6);
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.escenario__pista svg { stroke: #aab2ff; stroke-width: 2.4; }
+
+.modal__cerrar {
+  background: rgba(20, 22, 50, 0.95);
+  border: 2px solid #5b6bff;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 28px rgba(43, 69, 255, 0.6);
+  color: #ffffff;
+}
+
+.modal__cerrar svg { stroke-width: 2.5; }
+
+.modal__cerrar:hover,
+.modal__cerrar:focus-visible { background: var(--acento-brillo); border-color: #aab2ff; outline: none; }
+
+/* en las tarjetas pequeñas del celular los íconos conservan su tamaño compacto */
+@media (max-width: 640px) {
+  .tarjeta-visor__escena .escenario__controles svg { width: 16px; height: 16px; }
+}
