@@ -883,6 +883,8 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
 
 .aviso-edad__ventana { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: max(3vw, 12px); background: rgba(4, 4, 8, 0.8); backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.25s; }
 .aviso-edad__ventana--visible { opacity: 1; }
+/* con el atributo hidden la ventana no debe existir: si no, aunque sea invisible tapa el aviso y bloquea los clics */
+.aviso-edad__ventana[hidden] { display: none; }
 .aviso-edad__marco { width: min(100%, 820px); height: min(100%, 88svh); display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: #0b0708; border: 1.5px solid rgba(124, 134, 255, 0.5); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); }
 .aviso-edad__cabecera { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 20px; border-bottom: 1px solid rgba(239, 230, 220, 0.14); text-align: left; }
 .aviso-edad__cabecera strong { font-size: 15px; }
