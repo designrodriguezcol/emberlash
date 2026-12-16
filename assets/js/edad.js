@@ -26,7 +26,7 @@
         <h2 id="aviso-edad-titulo">Contenido explícito<small>Solo mayores de 18 años</small></h2>
         <p id="aviso-edad-texto">Esta página contiene obras artísticas con desnudez estilizada y temas para adultos. Todos los personajes son ficticios y mayores de edad. Al continuar declaras que tienes 18 años o más, que eliges ver este contenido de forma voluntaria y que aceptas la <a class="aviso-edad__politica" href="https://javigraphero.com/politica/" target="_blank" rel="noopener">Política de contenido y derechos de autor</a>, incluida la renuncia a reclamaciones por la naturaleza del contenido.</p>
         <label class="aviso-edad__casilla">
-          <input type="checkbox">
+          <input type="checkbox" autocomplete="off">
           <span>Confirmo que soy mayor de 18 años y que leí y acepto la política.</span>
         </label>
         <div class="aviso-edad__acciones">
@@ -91,6 +91,11 @@
       setTimeout(() => aviso.remove(), 350);
     });
   }
+
+  // Al volver con "Atrás" el navegador puede restaurar la página ya aceptada: se vuelve a pedir el aviso
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && !document.querySelector(".aviso-edad")) { raiz.classList.add("edad-bloqueado"); mostrar(); }
+  });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mostrar);
   else mostrar();
