@@ -868,6 +868,30 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
 
 .aviso-edad__boton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
+.aviso-edad__caja { width: min(100%, 460px); max-height: calc(100svh - 40px); overflow-y: auto; }
+.aviso-edad h2 small { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--acento-claro); }
+.aviso-edad p#aviso-edad-texto { margin-bottom: 18px; font-size: 15px; text-align: left; }
+.aviso-edad__politica { display: inline; font-weight: 700; color: #ffffff; text-decoration: underline; text-decoration-color: #7c86ff; text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
+.aviso-edad__politica:hover, .aviso-edad__politica:focus-visible { color: #aab2ff; outline: none; }
+.aviso-edad__casilla { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 20px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid rgba(124, 134, 255, 0.45); background: rgba(43, 69, 255, 0.08); text-align: left; font-size: 14.5px; line-height: 1.45; color: #ffffff; cursor: pointer; }
+.aviso-edad__casilla input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--acento-brillo); cursor: pointer; }
+.aviso-edad__casilla:focus-within { border-color: #7c86ff; }
+.aviso-edad__acciones { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.aviso-edad__boton:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; transform: none; }
+.aviso-edad__salir { display: grid; place-items: center; padding: 14px 22px; font-size: 16px; font-weight: 600; text-decoration: none; color: var(--texto); }
+.aviso-edad p.aviso-edad__pie { margin: 16px 0 0; font-size: 12px; line-height: 1.45; color: rgba(249, 247, 255, 0.55); }
+
+.aviso-edad__ventana { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: max(3vw, 12px); background: rgba(4, 4, 8, 0.8); backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.25s; }
+.aviso-edad__ventana--visible { opacity: 1; }
+.aviso-edad__marco { width: min(100%, 820px); height: min(100%, 88svh); display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: #0b0708; border: 1.5px solid rgba(124, 134, 255, 0.5); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); }
+.aviso-edad__cabecera { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 20px; border-bottom: 1px solid rgba(239, 230, 220, 0.14); text-align: left; }
+.aviso-edad__cabecera strong { font-size: 15px; }
+.aviso-edad__marco iframe { flex: 1; width: 100%; border: 0; background: #0b0708; }
+
+@media (max-width: 420px) {
+  .aviso-edad__acciones { grid-template-columns: 1fr; }
+}
+
 
 /* ---------- Etapas destacadas: imagen grande del centro a la derecha, texto encima a la izquierda ---------- */
 .etapa--destacada {
