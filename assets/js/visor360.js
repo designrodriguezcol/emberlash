@@ -63,9 +63,18 @@
     while (ALTAS.size > MAX_ALTAS) ALTAS.delete(ALTAS.keys().next().value);
   }
 
-  // En pantallas táctiles (celulares y tabletas) los visores de muchos fotogramas usan uno de cada dos,
-  // para no llenar la memoria del teléfono
+  // En pantallas táctiles (celulares y tabletas) se cargan todos los fotogramas, pero cada original
+  // se suelta apenas tiene su copia del tamaño de la pantalla, para no llenar la memoria del teléfono.
+  // USOS cuenta cuántos visores esperan todavía cada original; en 0, deja de guardarse.
   const tactil = window.matchMedia("(pointer: coarse)").matches;
+  const USOS = new Map();
+  function tomar(url) { USOS.set(url, (USOS.get(url) || 0) + 1); }
+  function soltar(url) {
+    const n = (USOS.get(url) || 1) - 1;
+    if (n > 0) { USOS.set(url, n); return; }
+    USOS.delete(url);
+    if (tactil) { LISTAS.delete(url); IMAGENES.delete(url); }
+  }
 
   // Copias optimizadas compartidas: si dos vistas necesitan el mismo fotograma al mismo tamaño
   // (por ejemplo, la pantalla completa precargada y la que se abre después), se usan las mismas.
@@ -105,22 +114,17 @@
         },
         op
       );
-      // Uno de cada "paso" fotogramas; la velocidad de giro se mantiene igual
-      this.paso = tactil && this.op.cantidad > 60 ? 2 : 1;
-      if (this.paso > 1) {
-        this.op.inicio = Math.round(this.op.inicio / this.paso);
-        this.op.velocidadAuto /= this.paso;
-        this.op.sensibilidad *= this.paso;
-      }
+      this.ligero = tactil;   // soltar los originales cuando ya hay copia
       this.raiz = raiz;
       this.vivo = true;
       this.observadores = [];
-      this.n = Math.floor(this.op.cantidad / this.paso);
+      this.n = this.op.cantidad;
       this.pos = this.op.inicio;
       this.vel = 0;
       this.zoom = 1;
       this.foco = { x: 0.5, y: 0.45 };
       this.imgs = new Array(this.n);
+      this.tiene = new Array(this.n);   // fotogramas ya descargados (aunque se haya soltado el original)
       this.cargadas = 0;
       this.autoActivo = this.op.autoRotar && !reducido;
       this.ultimaInteraccion = 0;
@@ -168,18 +172,19 @@
     destruir() {
       this.vivo = false;
       this.observadores.forEach((o) => o.disconnect());
+      this.imgs.forEach((im, i) => im && soltar(this.ruta(i)));
       this.imgs = [];
       this.soltarCopias();
       this.raiz.innerHTML = "";
     }
 
     ruta(i) {
-      return `${this.op.carpeta}/0_${i * this.paso}.${this.op.ext}`;
+      return `${this.op.carpeta}/0_${i}.${this.op.ext}`;
     }
 
     // Fotograma en alta resolución (si el visor tiene carpeta "alta")
     rutaAlta(i) {
-      return this.op.alta ? `${this.op.alta}/0_${i * this.paso}.${this.op.ext}` : null;
+      return this.op.alta ? `${this.op.alta}/0_${i}.${this.op.ext}` : null;
     }
 
     cargar() {
@@ -189,9 +194,10 @@
         orden.push((this.op.inicio + d) % this.n);
         if (orden.length < this.n) orden.push((this.op.inicio - d + this.n) % this.n);
       }
-      const recibir = (i, im) => {
-        if (!this.vivo) return;
-        if (im) this.imgs[i] = im;
+      const recibir = (i, im, url) => {
+        if (!this.vivo) return soltar(url);
+        if (im) { this.imgs[i] = im; this.tiene[i] = true; }
+        else soltar(url);
         this.cargadas++;
         this.carga.querySelector("em").textContent = `Cargando ${Math.round((this.cargadas / this.n) * 100)}%`;
         this.carga.querySelector("span").style.setProperty("--p", this.cargadas / this.n);
@@ -201,8 +207,9 @@
       };
       orden.forEach((i) => {
         const url = this.ruta(i);
-        if (LISTAS.has(url)) recibir(i, LISTAS.get(url));   // ya precargada: sin espera
-        else obtenerImagen(url).then((im) => recibir(i, im));
+        tomar(url);
+        if (LISTAS.has(url)) recibir(i, LISTAS.get(url), url);   // ya precargada: sin espera
+        else obtenerImagen(url).then((im) => recibir(i, im, url));
       });
     }
 
@@ -230,7 +237,7 @@
     prepararCopia(i) {
       if (!window.createImageBitmap || !this.imgs[i] || !this.w) return;
       const m = this.medidaDibujo();
-      const clave = `${this.op.carpeta}|${this.paso}|${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto}|${m.ancho}x${m.alto}`;
+      const clave = `${this.op.carpeta}|${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto}|${m.ancho}x${m.alto}`;
       if (this.claveCopias !== clave) {
         this.soltarCopias();
         let e = COPIAS.get(clave);
@@ -242,7 +249,8 @@
         this.claveCopias = clave;
       }
       const e = this.entradaCopias;
-      if (e.lista[i] || e.pendientes[i]) return;
+      if (e.lista[i]) return this.soltarOriginal(i);
+      if (e.pendientes[i]) return;
       e.pendientes[i] = true;
       const img = this.imgs[i];
       encolar(() => {
@@ -252,8 +260,30 @@
         }).then((bmp) => {
           if (COPIAS.get(clave) !== e) return bmp.close && bmp.close();
           e.lista[i] = bmp;
-          e.usuarios.forEach((v) => (v.sucio = true));
+          e.usuarios.forEach((v) => { v.sucio = true; v.soltarOriginal(i); });
         });
+      });
+    }
+
+    // En pantallas táctiles, una vez lista la copia, el original ya no se guarda
+    soltarOriginal(i) {
+      if (!this.ligero || !this.imgs[i]) return;
+      this.imgs[i] = null;
+      soltar(this.ruta(i));
+    }
+
+    // Vuelve a pedir un original soltado (por ejemplo, al girar el teléfono cambia el tamaño de las copias)
+    recargarOriginal(i) {
+      if (this.recargando && this.recargando.has(i)) return;
+      (this.recargando = this.recargando || new Set()).add(i);
+      const url = this.ruta(i);
+      tomar(url);
+      obtenerImagen(url).then((im) => {
+        this.recargando.delete(i);
+        if (!this.vivo || !im) return soltar(url);
+        if (this.imgs[i]) return soltar(url);
+        this.imgs[i] = im;
+        this.prepararCopia(i);
       });
     }
 
@@ -273,7 +303,10 @@
     rehacerCopias() {
       clearTimeout(this.esperaCopias);
       this.esperaCopias = setTimeout(() => {
-        for (let i = 0; i < this.n; i++) if (this.imgs[i]) this.prepararCopia(i);
+        for (let i = 0; i < this.n; i++) {
+          if (this.imgs[i]) this.prepararCopia(i);
+          else if (this.tiene[i] && !(this.copias && this.copias[i])) this.recargarOriginal(i);
+        }
       }, 150);
     }
 
@@ -511,12 +544,18 @@
       }
       this.barra.style.transform = `translateX(${(cerca / (n - 1)) * 900}%)`;
 
-      let im0 = this.imgs[i0];
-      if (!im0) {
+      // Un fotograma se puede dibujar si está su original o su copia
+      const hay = (i) => !!(this.imgs[i] || (this.copias && this.copias[i]));
+      let j0 = i0;
+      if (!hay(j0)) {
         // Mientras carga, mostrar el fotograma listo más cercano
-        for (let d = 1; d < n && !im0; d++) im0 = this.imgs[(i0 + d) % n] || this.imgs[(i0 - d + n) % n];
+        j0 = -1;
+        for (let d = 1; d < n && j0 < 0; d++) {
+          if (hay((i0 + d) % n)) j0 = (i0 + d) % n;
+          else if (hay((i0 - d + n) % n)) j0 = (i0 - d + n) % n;
+        }
       }
-      if (!im0) return;
+      if (j0 < 0) return;
 
       const rc = this.op.recorte || { x: 0, y: 0, ancho: this.op.ancho, alto: this.op.alto };
       const esc = Math.min(w / rc.ancho, h / rc.alto, this.op.maxEscala || Infinity);
@@ -528,13 +567,13 @@
       const x = (w - dw) / 2;
       const y = this.op.alinear === "abajo" ? h - dh : (h - dh) / 2;
 
-      // Sin zoom se usan las copias reducidas (rápidas); con zoom, los originales (nítidos)
-      // y, si ya llegó, la versión en alta resolución de ese fotograma
-      const usarCopias = z < 1.02 && this.copias;
-      const pintar = (i, img) => {
-        const copia = usarCopias && this.copias[i];
-        if (copia) return ctx.drawImage(copia, x, y, dw, dh);
-        const fuente = (z >= 1.02 && this.op.alta && altaLista(this.rutaAlta(i))) || img;
+      // Sin zoom se usan las copias reducidas (rápidas); con zoom, la versión en alta resolución
+      // si ya llegó, si no el original y, si se soltó (pantallas táctiles), la copia
+      const pintar = (i) => {
+        const copia = this.copias && this.copias[i];
+        if (copia && z < 1.02) return ctx.drawImage(copia, x, y, dw, dh);
+        const fuente = (z >= 1.02 && this.op.alta && altaLista(this.rutaAlta(i))) || this.imgs[i];
+        if (!fuente) return copia && ctx.drawImage(copia, x, y, dw, dh);
         const f = (fuente.naturalWidth || this.op.ancho) / this.op.ancho;   // el recorte está en píxeles del fotograma normal
         ctx.drawImage(fuente, rc.x * f, rc.y * f, rc.ancho * f, rc.alto * f, x, y, dw, dh);
       };
@@ -572,21 +611,20 @@
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      const im1 = this.imgs[i1];
+
       // Fundido sutil: la mayor parte del tiempo se ve un fotograma nítido y solo en el
       // tramo central del paso entre dos fotogramas se mezclan brevemente (suaviza el salto sin verse doble)
       const mezcla = frac <= 0.38 ? 0 : frac >= 0.62 ? 1 : ((t) => t * t * (3 - 2 * t))((frac - 0.38) / 0.24);
-      if (this.fundir && im1 && mezcla > 0 && mezcla < 1 && this.imgs[i0]) {
+      if (this.fundir && hay(i1) && mezcla > 0 && mezcla < 1 && hay(i0)) {
         ctx.globalAlpha = 1 - mezcla;
-        pintar(i0, this.imgs[i0]);
+        pintar(i0);
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = mezcla;
-        pintar(i1, im1);
+        pintar(i1);
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
       } else {
-        const cual = frac < 0.5 || !im1 ? i0 : i1;
-        pintar(cual, cual === i0 ? im0 : im1);
+        pintar(frac < 0.5 || !hay(i1) ? j0 : i1);
       }
       ctx.restore();
 

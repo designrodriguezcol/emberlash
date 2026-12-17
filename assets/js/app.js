@@ -142,6 +142,7 @@
     var visorPortada = new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
       brasas: true,
       maxEscala: 1,          // nunca más grande que el fotograma real
+      dprCopias: tactil ? 1.5 : 2,   // en celular, copias algo más livianas: con 120 fotogramas cuidan la memoria
       alAmpliar: () => verVisorCompleto(vPortada)
     }));
     // En pantallas anchas: de los muslos para arriba; en celular: más cerrado, sin los brazos

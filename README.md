@@ -36,5 +36,6 @@ Todo se edita en `assets/js/proyecto.js`.
   `titulo`, `carpeta`, `cantidad`, `inicio`, `ext`, `ancho` y `alto`. Para enlazarlo desde una etapa usa `visor: "<id>"`.
 - **Zoom en alta resolución** (opcional): guarda los mismos fotogramas al doble de tamaño en `visores/<nombre>/alta/`
   y agrega `alta: "visores/<nombre>/alta"` al visor. El giro usa los normales y, al hacer zoom, el visor descarga
-  solo el fotograma que se está mirando en alta. Con más de 60 fotogramas, en celulares se usa uno de cada dos;
-  ajusta `velocidadAuto` y `sensibilidad` para que el giro mantenga su velocidad (ver el render final).
+  solo el fotograma que se está mirando en alta. Con más de 60 fotogramas, ajusta `velocidadAuto` y `sensibilidad`
+  para que el giro mantenga su velocidad (ver el render final). En celulares se cargan todos los fotogramas y cada
+  original se suelta apenas tiene su copia del tamaño de la pantalla, para cuidar la memoria del teléfono.
