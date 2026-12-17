@@ -37,7 +37,7 @@
   // Fotogramas en alta resolución para el zoom: se descargan solo cuando se miran con zoom
   // y se guardan unos pocos (los más recientes), porque cada uno ocupa mucha memoria.
   const ALTAS = new Map();   // url -> { img, avisar: Set }
-  const MAX_ALTAS = 6;
+  const MAX_ALTAS = window.matchMedia("(pointer: coarse)").matches ? 5 : 12;   // en celular, menos (memoria)
   function altaLista(url) {
     const e = ALTAS.get(url);
     if (!e || !e.img) return null;
@@ -46,7 +46,12 @@
   }
   function pedirAlta(url, avisar) {
     let e = ALTAS.get(url);
-    if (e) { e.avisar.add(avisar); return; }
+    if (e) {
+      ALTAS.delete(url); ALTAS.set(url, e);   // vuelve a ser la más reciente
+      if (e.img) Promise.resolve().then(avisar);
+      else e.avisar.add(avisar);
+      return;
+    }
     e = { img: null, avisar: new Set([avisar]) };
     ALTAS.set(url, e);
     const im = new Image();
@@ -67,6 +72,17 @@
   // se suelta apenas tiene su copia del tamaño de la pantalla, para no llenar la memoria del teléfono.
   // USOS cuenta cuántos visores esperan todavía cada original; en 0, deja de guardarse.
   const tactil = window.matchMedia("(pointer: coarse)").matches;
+  // Con zoom, cuántos ángulos a cada lado del actual se descargan por adelantado en alta
+  const VECINOS = tactil ? 1 : 2;
+
+  // AVIF: el mismo fotograma pesa ~30 % menos que en WebP con la misma calidad. Los navegadores
+  // que no lo abren (iOS anterior a 16) usan el WebP. Se comprueba una vez con una imagen de 1 píxel.
+  const soporteAvif = new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => ok(im.width > 0);
+    im.onerror = () => ok(false);
+    im.src = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAGGbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAACxpbG9jAAAAAEQAAAIAAQAAAAEAAAHCAAAAIQACAAAAAQAAAa4AAAAUAAAAQmlpbmYAAAAAAAIAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAABppbmZlAgAAAAACAABhdjAxQWxwaGEAAAAAGmlyZWYAAAAAAAAADmF1eGwAAgABAAEAAADDaXBycAAAAJ1pcGNvAAAAFGlzcGUAAAAAAAAAAQAAAAEAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAAA5waXhpAAAAAAEIAAAADGF2MUOBABwAAAAAOGF1eEMAAAAAdXJuOm1wZWc6bXBlZ0I6Y2ljcDpzeXN0ZW1zOmF1eGlsaWFyeTphbHBoYQAAAAAeaXBtYQAAAAAAAAACAAEEAQKDBAACBAEFhgcAAAA9bWRhdBIACgQYAAYVMgoYACihAAIhHctgEgAKCBgABogIaDQgMhMZR4eGIYeeeeaAAACQQMkcYUK+";
+  });
   const USOS = new Map();
   function tomar(url) { USOS.set(url, (USOS.get(url) || 0) + 1); }
   function soltar(url) {
@@ -129,7 +145,8 @@
       this.autoActivo = this.op.autoRotar && !reducido;
       this.ultimaInteraccion = 0;
       this.construir();
-      this.cargar();
+      if (this.op.avif) soporteAvif.then((si) => { if (si) this.op.ext = "avif"; if (this.vivo) this.cargar(); });
+      else this.cargar();
       this.eventos();
       this.ciclo = this.ciclo.bind(this);
       this.tPrevio = performance.now();
@@ -488,7 +505,7 @@
           this.vel *= Math.pow(0.94, dt / 16);
           this.fundir = true;
           this.sucio = true;
-        } else if (!arrastrando && this.autoActivo && quieto && this.cargadas === this.n) {
+        } else if (!arrastrando && this.autoActivo && quieto && this.cargadas === this.n && this.zoom <= 1.02) {   // con zoom no gira solo
           this.pos += this.op.velocidadAuto * dt * (this.op.invertir ? 1 : -1);
           this.fundir = true;
           this.sucio = true;
@@ -527,7 +544,8 @@
       const i1 = (i0 + 1) % n;
       const cerca = frac < 0.5 ? i0 : i1;
 
-      // Con zoom, el ángulo que se queda quieto un momento se pide en alta resolución
+      // Con zoom, el ángulo que se está mirando se pide enseguida en alta resolución y, cuando llega,
+      // se adelantan los vecinos para que al girar ya estén listos
       const conAlta = this.op.alta && this.zoom > 1.02;
       if (conAlta) {
         if (cerca !== this.cercaAlta) {
@@ -535,8 +553,16 @@
           clearTimeout(this.esperaAlta);
           this.esperaAlta = setTimeout(() => {
             if (!this.vivo || this.cercaAlta !== cerca || !(this.zoom > 1.02)) return;
-            pedirAlta(this.rutaAlta(cerca), () => { if (this.vivo) this.sucio = true; });
-          }, 160);
+            pedirAlta(this.rutaAlta(cerca), () => {
+              if (!this.vivo) return;
+              this.sucio = true;
+              if (this.cercaAlta !== cerca || !(this.zoom > 1.02)) return;
+              for (let d = 1; d <= VECINOS; d++) {
+                pedirAlta(this.rutaAlta((cerca + d) % this.n), () => {});
+                pedirAlta(this.rutaAlta((cerca - d + this.n) % this.n), () => {});
+              }
+            });
+          }, 50);
         }
       } else if (this.cercaAlta != null) {
         this.cercaAlta = null;

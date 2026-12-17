@@ -39,3 +39,7 @@ Todo se edita en `assets/js/proyecto.js`.
   solo el fotograma que se está mirando en alta. Con más de 60 fotogramas, ajusta `velocidadAuto` y `sensibilidad`
   para que el giro mantenga su velocidad (ver el render final). En celulares se cargan todos los fotogramas y cada
   original se suelta apenas tiene su copia del tamaño de la pantalla, para cuidar la memoria del teléfono.
+- **AVIF** (opcional): guarda junto a cada `.webp` su versión `.avif` (calidad 80; pesa ~30 % menos con la misma
+  calidad) y agrega `avif: true` al visor. Donde el navegador no abre AVIF se usan los `.webp`.
+- **Con zoom**, el giro automático se detiene, la versión en alta del ángulo actual se pide enseguida y se descargan
+  por adelantado los ángulos vecinos.
