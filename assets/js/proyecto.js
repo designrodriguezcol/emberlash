@@ -114,13 +114,16 @@ window.PROYECTO = {
       miniatura: "proceso/miniaturas/render-final-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Render final",
       descripcion: "Personaje terminado con materiales y texturas.",
-      carpeta: "visores/render-final",   // versión suavizada (sin el grano de la paleta)
-      cantidad: 60,
-      inicio: 30,
+      carpeta: "visores/render-final",   // 120 fotogramas de 1348 × 1800 para el giro
+      alta: "visores/render-final/alta",   // los mismos 120 a 2696 × 3600: solo se descargan al hacer zoom
+      cantidad: 120,
+      inicio: 60,
       ext: "webp",
       ancho: 1348,
       alto: 1800,
-      suelo: 0.885
+      velocidadAuto: 0.032,   // fotogramas por milisegundo: con 120 fotogramas, la misma vuelta de ≈ 3,75 s
+      sensibilidad: 3,        // píxeles de arrastre por fotograma: el mismo giro por arrastre que con 60
+      suelo: 0.881
     }
   ],
 
@@ -159,7 +162,7 @@ window.PROYECTO = {
     {
       titulo: "Render final",
       estado: "listo",
-      descripcion: "Render en KeyShot publicado como visor 360° de 60 fotogramas.",
+      descripcion: "Render en KeyShot publicado como visor 360° de 120 fotogramas, con zoom en alta resolución.",
       imagenes: [],
       visor: "render-final"
     }

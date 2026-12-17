@@ -34,6 +34,39 @@
     return IMAGENES.get(url);
   }
 
+  // Fotogramas en alta resolución para el zoom: se descargan solo cuando se miran con zoom
+  // y se guardan unos pocos (los más recientes), porque cada uno ocupa mucha memoria.
+  const ALTAS = new Map();   // url -> { img, avisar: Set }
+  const MAX_ALTAS = 6;
+  function altaLista(url) {
+    const e = ALTAS.get(url);
+    if (!e || !e.img) return null;
+    ALTAS.delete(url); ALTAS.set(url, e);   // la más reciente queda al final
+    return e.img;
+  }
+  function pedirAlta(url, avisar) {
+    let e = ALTAS.get(url);
+    if (e) { e.avisar.add(avisar); return; }
+    e = { img: null, avisar: new Set([avisar]) };
+    ALTAS.set(url, e);
+    const im = new Image();
+    im.decoding = "async";
+    const fin = () => {
+      if (ALTAS.get(url) !== e) return;   // ya se descartó
+      e.img = im;
+      e.avisar.forEach((f) => f());
+      e.avisar.clear();
+    };
+    im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(fin, fin);
+    im.onerror = () => ALTAS.delete(url);
+    im.src = url;
+    while (ALTAS.size > MAX_ALTAS) ALTAS.delete(ALTAS.keys().next().value);
+  }
+
+  // En pantallas táctiles (celulares y tabletas) los visores de muchos fotogramas usan uno de cada dos,
+  // para no llenar la memoria del teléfono
+  const tactil = window.matchMedia("(pointer: coarse)").matches;
+
   // Copias optimizadas compartidas: si dos vistas necesitan el mismo fotograma al mismo tamaño
   // (por ejemplo, la pantalla completa precargada y la que se abre después), se usan las mismas.
   const COPIAS = new Map();   // "carpeta|recorte|tamaño" -> { lista, pendientes, usuarios, fija }
@@ -72,10 +105,17 @@
         },
         op
       );
+      // Uno de cada "paso" fotogramas; la velocidad de giro se mantiene igual
+      this.paso = tactil && this.op.cantidad > 60 ? 2 : 1;
+      if (this.paso > 1) {
+        this.op.inicio = Math.round(this.op.inicio / this.paso);
+        this.op.velocidadAuto /= this.paso;
+        this.op.sensibilidad *= this.paso;
+      }
       this.raiz = raiz;
       this.vivo = true;
       this.observadores = [];
-      this.n = this.op.cantidad;
+      this.n = Math.floor(this.op.cantidad / this.paso);
       this.pos = this.op.inicio;
       this.vel = 0;
       this.zoom = 1;
@@ -134,7 +174,12 @@
     }
 
     ruta(i) {
-      return `${this.op.carpeta}/0_${i}.${this.op.ext}`;
+      return `${this.op.carpeta}/0_${i * this.paso}.${this.op.ext}`;
+    }
+
+    // Fotograma en alta resolución (si el visor tiene carpeta "alta")
+    rutaAlta(i) {
+      return this.op.alta ? `${this.op.alta}/0_${i * this.paso}.${this.op.ext}` : null;
     }
 
     cargar() {
@@ -185,7 +230,7 @@
     prepararCopia(i) {
       if (!window.createImageBitmap || !this.imgs[i] || !this.w) return;
       const m = this.medidaDibujo();
-      const clave = `${this.op.carpeta}|${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto}|${m.ancho}x${m.alto}`;
+      const clave = `${this.op.carpeta}|${this.paso}|${m.rc.x},${m.rc.y},${m.rc.ancho},${m.rc.alto}|${m.ancho}x${m.alto}`;
       if (this.claveCopias !== clave) {
         this.soltarCopias();
         let e = COPIAS.get(clave);
@@ -448,6 +493,22 @@
       const i0 = ((base % n) + n) % n;
       const i1 = (i0 + 1) % n;
       const cerca = frac < 0.5 ? i0 : i1;
+
+      // Con zoom, el ángulo que se queda quieto un momento se pide en alta resolución
+      const conAlta = this.op.alta && this.zoom > 1.02;
+      if (conAlta) {
+        if (cerca !== this.cercaAlta) {
+          this.cercaAlta = cerca;
+          clearTimeout(this.esperaAlta);
+          this.esperaAlta = setTimeout(() => {
+            if (!this.vivo || this.cercaAlta !== cerca || !(this.zoom > 1.02)) return;
+            pedirAlta(this.rutaAlta(cerca), () => { if (this.vivo) this.sucio = true; });
+          }, 160);
+        }
+      } else if (this.cercaAlta != null) {
+        this.cercaAlta = null;
+        clearTimeout(this.esperaAlta);
+      }
       this.barra.style.transform = `translateX(${(cerca / (n - 1)) * 900}%)`;
 
       let im0 = this.imgs[i0];
@@ -468,11 +529,14 @@
       const y = this.op.alinear === "abajo" ? h - dh : (h - dh) / 2;
 
       // Sin zoom se usan las copias reducidas (rápidas); con zoom, los originales (nítidos)
+      // y, si ya llegó, la versión en alta resolución de ese fotograma
       const usarCopias = z < 1.02 && this.copias;
       const pintar = (i, img) => {
         const copia = usarCopias && this.copias[i];
-        if (copia) ctx.drawImage(copia, x, y, dw, dh);
-        else ctx.drawImage(img, rc.x, rc.y, rc.ancho, rc.alto, x, y, dw, dh);
+        if (copia) return ctx.drawImage(copia, x, y, dw, dh);
+        const fuente = (z >= 1.02 && this.op.alta && altaLista(this.rutaAlta(i))) || img;
+        const f = (fuente.naturalWidth || this.op.ancho) / this.op.ancho;   // el recorte está en píxeles del fotograma normal
+        ctx.drawImage(fuente, rc.x * f, rc.y * f, rc.ancho * f, rc.alto * f, x, y, dw, dh);
       };
 
       ctx.save();
