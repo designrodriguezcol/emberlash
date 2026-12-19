@@ -25,7 +25,12 @@
 
   const dibujar = (ahora) => {
     puntos = puntos.filter((p) => ahora - p.t < DURACION);
+    // Borrar en píxeles reales del lienzo, sin la escala de dpr:
+    // con zoom del navegador < 100 % (dpr < 1) la escala encogía el área borrada
+    // y la estela quedaba pegada en la franja derecha e inferior.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (puntos.length > 1) {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
