@@ -60,7 +60,8 @@ img { display: block; max-width: 100%; }
   align-items: center;
   gap: 32px;
   padding: 14px clamp(20px, 4vw, 48px);
-  background: linear-gradient(rgba(8, 8, 10, 0.85), rgba(8, 8, 10, 0));
+  /* no-repeat: si el degradado se repite, su inicio oscuro asoma bajo el borde transparente como una línea negra */
+  background: linear-gradient(rgba(8, 8, 10, 0.85), rgba(8, 8, 10, 0)) no-repeat;
   transition: background 0.3s, backdrop-filter 0.3s, border-color 0.3s;
   border-bottom: 1px solid transparent;
 }
