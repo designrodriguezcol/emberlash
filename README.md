@@ -9,9 +9,7 @@ Sitio publicado: https://designrodriguezcol.github.io/emberlash/
 ```
 index.html              Página de la presentación
 visor.html              Visor 360° a pantalla completa (visor.html?id=<id>)
-emberlash/              Fotogramas del render final (PNG)
 visores/<nombre>/       Fotogramas de cada etapa (WebP optimizado)
-emberlash.html          Visor KeyShotXR original (se conserva como respaldo)
 assets/js/proyecto.js   TODO el contenido (textos, etapas, visores)
 assets/js/visor360.js   Visor 360° propio (fondo transparente, inercia, zoom)
 assets/js/app.js        Arma la página a partir de proyecto.js
