@@ -1,7 +1,7 @@
 /*
   Aviso de contenido explícito (+18)
   Se carga en el <head>: desenfoca la página de inmediato y muestra el aviso
-  hasta que la persona marque la casilla de mayoría de edad y pulse "Acepto y entrar".
+  (por encima de la pantalla de carga: la página sigue cargando detrás) hasta que la persona marque la casilla de mayoría de edad y pulse "Acepto y entrar".
   Enlaza a la política de contenido (ventana flotante) y ofrece "Salir". Aparece en cada visita.
 */
 (function () {

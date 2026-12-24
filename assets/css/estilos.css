@@ -726,11 +726,10 @@ img { display: block; max-width: 100%; }
   .portada { grid-template-columns: 1fr; padding-top: 96px; height: auto; min-height: 0; }
   .portada__texto { max-width: none; }
   .portada > .portada__escena { position: relative; top: auto; left: auto; width: auto; height: min(72svh, 125vw); margin: 24px calc(-1 * clamp(20px, 5vw, 72px)) 0; }
-  .barra__nav { display: none; }
   .barra__portafolio { margin-left: auto; }
   .proyecto { grid-template-columns: 1fr; }
   .escenario__controles { top: 12px; right: 12px; transform: none; flex-direction: row; opacity: 1; }
-  .escenario__controles button, .escenario__controles a { width: 34px; height: 34px; }
+  .escenario__controles button, .escenario__controles a { width: 44px; height: 44px; }
 }
 
 @media (max-width: 480px) {
@@ -827,7 +826,7 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
 .aviso-edad {
   position: fixed;
   inset: 0;
-  z-index: 300;
+  z-index: 410;   /* por encima de la pantalla de carga (400): primero la edad, y la página carga detrás */
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1162,8 +1161,8 @@ button.enlace-visor { padding: 0; border: 0; background: none; cursor: pointer; 
   .tarjeta-visor__escena .escenario__controles [data-accion="mas"],
   .tarjeta-visor__escena .escenario__controles [data-accion="menos"],
   .tarjeta-visor__escena .escenario__controles [data-accion="reiniciar"] { display: none; }
-  .tarjeta-visor__escena .escenario__controles button { width: 30px; height: 30px; }
-  .tarjeta-visor__escena .escenario__controles svg { width: 15px; height: 15px; }
+  .tarjeta-visor__escena .escenario__controles button { width: 44px; height: 44px; }
+  .tarjeta-visor__escena .escenario__controles svg { width: 18px; height: 18px; }
   .tarjeta-visor__escena .escenario__pista { bottom: 30px; padding: 5px 10px; font-size: 11px; gap: 5px; }
   .tarjeta-visor__escena .escenario__pista svg { width: 13px; height: 13px; }
   .tarjeta-visor__escena .escenario__angulo { width: 70px; bottom: 14px; }
@@ -1315,7 +1314,7 @@ body.cargando { overflow: hidden; }
     margin-top: -150px;
     padding: 0 var(--pad);
   }
-  .portada__escena .escenario__pista { top: 60px; bottom: auto; }
+  .portada__escena .escenario__pista { bottom: 166px; }   /* a la altura de la cadera, justo encima del texto: no tapa la cara ni toca los controles */
   .portada__escena .escenario__angulo { display: none; }
   .portada__escena .escenario__carga { top: 60px; bottom: auto; }
 }
@@ -1618,7 +1617,27 @@ body.cargando { overflow: hidden; }
 .modal__cerrar:hover,
 .modal__cerrar:focus-visible { background: var(--acento-brillo); border-color: #aab2ff; outline: none; }
 
-/* en las tarjetas pequeñas del celular los íconos conservan su tamaño compacto */
+/* en las tarjetas pequeñas del celular los íconos son algo más compactos */
 @media (max-width: 640px) {
-  .tarjeta-visor__escena .escenario__controles svg { width: 16px; height: 16px; }
+  .tarjeta-visor__escena .escenario__controles svg { width: 18px; height: 18px; }
+}
+
+/* ---------- Celular y tableta: menú visible y botones cómodos para el dedo (44 px) ---------- */
+@media (max-width: 900px) {
+  .barra { gap: 12px; }
+  .barra__nav { gap: 0; margin-right: -8px; }
+  .barra__nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--texto); }
+  .seccion { scroll-margin-top: 16px; }
+  .tarjeta-visor__escena .escenario__controles button,
+  .tarjeta-visor__escena .escenario__controles a { width: 44px; height: 44px; }
+}
+
+@media (max-width: 480px) {
+  .barra__nav a { font-size: 12px; }
+}
+
+@media (max-width: 350px) {
+  .barra { gap: 6px; }
+  .barra__nav { margin-right: -4px; }
+  .barra__nav a { font-size: 11px; padding: 0 4px; }
 }

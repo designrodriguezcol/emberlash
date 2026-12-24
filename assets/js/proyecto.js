@@ -135,8 +135,11 @@ window.PROYECTO = {
     {
       titulo: "Concepto y referencias",
       estado: "listo",
-      descripcion:
-        "Emberlash es un personaje completamente original que fusiona erotismo, fantasía oscura y agresividad. Su nombre une dos ideas: ember, la brasa que nunca termina de apagarse, y lash, el latigazo rápido y certero. Así es ella: una demonio que escapó del inframundo y lucha por romper las cadenas que todavía la atan a él, mientras busca un propósito propio en el mundo de los humanos. Fue concebida como una heroína de acción seductora pero letal, cuya sensualidad es parte de su fuerza y no una debilidad. Esa dualidad guía todo su diseño: el cabello rojo y las marcas anaranjadas sobre la piel evocan el fuego del que proviene; el arnés de correas negras recuerda las ataduras de las que intenta liberarse, convertidas ahora en armadura; y las hombreras con púas, los brazaletes y las botas altas refuerzan una silueta agresiva, pensada para el combate. Cada elemento busca contar quién es antes de que diga una palabra: alguien que nació entre llamas, que no pide permiso y que pelea por decidir su propio destino.",
+      descripcion: [   // un párrafo por línea
+        "Emberlash es un personaje completamente original que fusiona erotismo, fantasía oscura y agresividad. Su nombre une dos ideas: ember, la brasa que nunca termina de apagarse, y lash, el latigazo rápido y certero. Así es ella: una demonio que escapó del inframundo y lucha por romper las cadenas que todavía la atan a él, mientras busca un propósito propio en el mundo de los humanos.",
+        "Fue concebida como una heroína de acción seductora pero letal, cuya sensualidad es parte de su fuerza y no una debilidad. Esa dualidad guía todo su diseño: el cabello rojo y las marcas anaranjadas sobre la piel evocan el fuego del que proviene; el arnés de correas negras recuerda las ataduras de las que intenta liberarse, convertidas ahora en armadura; y las hombreras con púas, los brazaletes y las botas altas refuerzan una silueta agresiva, pensada para el combate.",
+        "Cada elemento busca contar quién es antes de que diga una palabra: alguien que nació entre llamas, que no pide permiso y que pelea por decidir su propio destino."
+      ],
       // Video sin controles, silenciado y en bucle
       video: { src: "proceso/referencias.mp4", poster: "proceso/referencias-poster.jpg", ancho: 1920, alto: 804 },
       imagenes: []

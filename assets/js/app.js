@@ -294,7 +294,8 @@
     cab.append(el("h3", null, etapa.titulo));
     cab.append(el("span", "estado", etiquetas[etapa.estado] || "Próximamente"));
     contenido.append(destacada ? num : document.createTextNode(""), cab);
-    if (etapa.descripcion) contenido.append(el("p", "etapa__texto", etapa.descripcion));
+    // "descripcion" puede ser un texto o una lista de párrafos
+    [].concat(etapa.descripcion || []).forEach((t) => contenido.append(el("p", "etapa__texto", t)));
 
     let medio = null;
 
@@ -338,7 +339,7 @@
         const b = el("button", `boton ${k === 1 ? "boton--lleno " : ""}etapa__accion`);
         b.type = "button";
         b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg><span>Girar ${v.titulo.split("·").pop().trim()}</span>`;
-        b.setAttribute("aria-label", `Girar el modelo — ${v.titulo}`);
+        b.setAttribute("aria-label", `Girar ${v.titulo.split("·").pop().trim()} — ${etapa.titulo}`);   // empieza con el texto visible
         b.addEventListener("click", () => verVisorCompleto(v));
         acciones.append(b);
       });
@@ -361,7 +362,7 @@
       const girar = el("button", "boton boton--lleno etapa__accion");
       girar.type = "button";
       girar.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg><span>Girar 360°</span>`;
-      girar.setAttribute("aria-label", `Girar el modelo — ${actual.titulo}`);
+      girar.setAttribute("aria-label", `Girar 360° — ${actual.titulo}`);
       girar.addEventListener("click", () => verVisorCompleto(actual));
       acciones.append(girar);
 
@@ -378,7 +379,7 @@
             actual = porId[id];
             im.src = actual.miniatura;
             im.alt = `${etapa.titulo} — ${actual.titulo}`;
-            girar.setAttribute("aria-label", `Girar el modelo — ${actual.titulo}`);
+            girar.setAttribute("aria-label", `Girar 360° — ${actual.titulo}`);
             fases.querySelectorAll(".fase").forEach((b) => b.setAttribute("aria-pressed", String(b === f)));
           });
           fases.append(f);

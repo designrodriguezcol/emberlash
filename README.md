@@ -25,6 +25,7 @@ Todo se edita en `assets/js/proyecto.js`.
 - **Imágenes del proceso**: súbelas a `proceso/` y agrégalas en la etapa:
   `imagenes: [{ src: "proceso/blockout-01.png", pie: "Primer blockout" }]`
 - **Video en una etapa**: `video: { src, poster, ancho, alto }` — se reproduce solo, silenciado, en bucle y sin controles.
+- **Descripción de una etapa**: un texto, o una lista de textos para separarla en párrafos: `descripcion: ["Primero…", "Segundo…"]`.
 - **Estado de una etapa**: `estado: "pendiente"`, `"en-progreso"` o `"listo"`.
 - **Varias fases en una etapa**: `visores: ["esculpido-fase-1", "esculpido-fase-2"]`.
 - **Visor de la portada**: `visorPortada: "<id>"`.
