@@ -106,16 +106,20 @@ window.PROYECTO = {
     },
     {
       id: "esculpido-fase-2",
-      miniatura: "proceso/miniaturas/esculpido-fase-2-37.webp",   // fotograma 37, de la cintura para arriba
+      miniatura: "proceso/miniaturas/esculpido-fase-2-37.webp?v=2",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Esculpido · Fase 2",
       descripcion: "Esculpido final: cabello, arnés, hombreras y accesorios.",
-      carpeta: "visores/esculpido-fase-2",
-      cantidad: 60,
-      inicio: 30,
+      carpeta: "visores/esculpido-fase-2",   // 120 fotogramas de 1348 × 1800 para el giro
+      alta: "visores/esculpido-fase-2/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
+      cantidad: 120,
+      inicio: 60,
       ext: "webp",
+      avif: true,
       ancho: 1348,
       alto: 1800,
-      suelo: 0.882
+      velocidadAuto: 0.032,   // con 120 fotogramas, la misma vuelta de ≈ 3,75 s
+      sensibilidad: 3,
+      suelo: 0.878
     },
     {
       id: "render-final",
