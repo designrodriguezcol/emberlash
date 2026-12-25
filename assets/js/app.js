@@ -600,18 +600,18 @@
   // ---------- Compartir ----------
   // Al compartir se usa la dirección con una marca de versión: si la miniatura cambia, se sube este
   // número y las redes (sobre todo X) leen el enlace como nuevo en vez de usar su copia guardada.
-  const VERSION_COMPARTIR = 3;
+  const VERSION_COMPARTIR = 4;
   const URL_BASE = "https://designrodriguezcol.github.io/emberlash/";      // donde están los archivos
   const URL_PUBLICA = "https://javigraphero.com/portfolio/emberlash/";    // la sección del portafolio
   const URL_SITIO = `${URL_PUBLICA}?c=${VERSION_COMPARTIR}`;
   const TEXTO = `${P.titulo} · ${P.subtitulo} por ${P.autor.nombreCompleto} — ${P.academia.nombre}`;
-  const IMAGEN = URL_BASE + "assets/og/emberlash-compartir.jpg";   // miniatura que muestran las redes
+  const IMAGEN = URL_BASE + "assets/og/emberlash-compartir.jpg?v=4";   // miniatura que muestran las redes
 
   // En celular, la miniatura también se adjunta como imagen al compartir desde el menú del teléfono
   let archivoMiniatura = null;
   const prepararMiniatura = () => {
     if (archivoMiniatura || !navigator.canShare) return;
-    fetch("assets/og/emberlash-compartir.jpg").then((r) => r.blob()).then((b) => {
+    fetch("assets/og/emberlash-compartir.jpg?v=4").then((r) => r.blob()).then((b) => {
       const f = new File([b], "emberlash.jpg", { type: "image/jpeg" });
       if (navigator.canShare({ files: [f] })) archivoMiniatura = f;
     }).catch(() => {});
@@ -657,7 +657,7 @@
     abrirDialogo("Compartir", (cuerpo) => {
       // vista previa de la miniatura que se verá al compartir
       const previa = el("img", "compartir__miniatura");
-      previa.src = "assets/og/emberlash-compartir.jpg";
+      previa.src = "assets/og/emberlash-compartir.jpg?v=4";
       previa.alt = "Miniatura que se verá al compartir";
       previa.width = 1200; previa.height = 630;
       cuerpo.append(previa);
