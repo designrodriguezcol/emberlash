@@ -89,7 +89,7 @@ window.PROYECTO = {
     },
     {
       id: "esculpido-fase-1",
-      miniatura: "proceso/miniaturas/esculpido-fase-1-37.webp?v=2",   // fotograma 74 de 120, de la cintura para arriba
+      miniatura: "proceso/miniaturas/esculpido-fase-1-37.webp?v=3",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Esculpido · Fase 1",
       descripcion: "Esculpido del cuerpo base: anatomía y volúmenes principales.",
       carpeta: "visores/esculpido-fase-1",   // 120 fotogramas de 1348 × 1800 para el giro
