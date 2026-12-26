@@ -27,7 +27,13 @@
     // listo en la pantalla de carga: el teléfono no dibuja ni procesa nada mientras se hace scroll.
     celular: {
       imagenes: ["s0", "s1", "s2", "s3", "s4"].map((n) => "visores/render-final/movil/secciones/" + n + ".webp"),
-      ampliacionMax: 1.25
+      ampliacionMax: 1.25,
+      // Giro en celular con la tarjeta gráfica: por sección, los 120 fotogramas en un archivo KTX2 (Basis
+      // Universal) que se mantiene comprimido incluso en la memoria de video. Si el teléfono no lo soporta,
+      // se quedan las imágenes fijas de arriba.
+      ktx2: ["s0", "s1", "s2", "s3", "s4"].map((n) => "visores/render-final/movil/ktx2/" + n + ".ktx2"),
+      transcodificador: "assets/vendor/basis/basis_transcoder.js",
+      fundido: 600   // ms de la transición entre secciones
     },
     // Giro continuo: la misma velocidad del visor publicado (fotogramas por milisegundo: una vuelta ≈ 3,75 s)
     giro: { inicio: 70, velocidad: 0.032, sensibilidad: 3 /* píxeles de arrastre por fotograma */ },
@@ -77,7 +83,7 @@
   const viaje = { clave: "", bmps: new Array(N), listos: 0, cola: [], escala: 1 };
   const tactil = matchMedia("(pointer: coarse)").matches;
   const idx = (f) => ((Math.round(f) % N) + N) % N;
-  let cargados = 0, actual = 0, fotosListas = 0;
+  let cargados = 0, actual = 0, fotosListas = 0, progresoGL = null;
   // La pantalla de carga (app.js) espera: los fotogramas normales, los de alta (comprimidos) y las copias
   // de la portada y la primera sección ya preparadas
   let altaListas = 0;
@@ -85,7 +91,7 @@
     // en celular basta con la portada y el viaje; la primera sección se prepara apenas se entra
     const secs = tactil ? [0] : [0, 1];
     const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + viaje.listos / N) / (secs.length + 1);
-    if (tactil) return fotosListas / S.length;
+    if (tactil) return progresoGL ? progresoGL() : fotosListas / S.length;
     return (cargados / N) * 0.3 + (altaListas / N) * 0.3 + c * 0.4;
   } };
   (function cargarNormales() {
@@ -487,7 +493,151 @@
     if (tactil || cargados >= N) prepararCopias(seccionActual());   // también durante la pantalla de carga
     requestAnimationFrame(cuadro);
   }
-  if (tactil) iniciarCelular(); else requestAnimationFrame(cuadro);
+  if (tactil) { iniciarCelular(); iniciarCelularGL(); } else requestAnimationFrame(cuadro);
+
+  // =====================================================================
+  //  CELULAR CON TARJETA GRÁFICA: giro continuo con texturas comprimidas (KTX2)
+  // =====================================================================
+  // Mientras se descarga, se ven las imágenes fijas. Cuando todo está listo, aparece el giro: la tarjeta
+  // gráfica muestra directamente las texturas comprimidas y el teléfono solo cambia un número por cuadro.
+  function iniciarCelularGL() {
+    const C = CONFIG.celular;
+    const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (esIOS) return;   // en iPhone estos formatos no siempre son nativos: se quedan las imágenes fijas
+    const cv = document.createElement("canvas");
+    cv.className = "ps__gl"; cv.setAttribute("aria-hidden", "true");
+    const gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+    if (!gl) return;
+    let fmt = null;
+    if (gl.getExtension("WEBGL_compressed_texture_etc")) fmt = { tf: 0, gl: 0x9274 };          // ETC2 RGB (ETC1 es compatible)
+    else if (gl.getExtension("WEBGL_compressed_texture_s3tc")) fmt = { tf: 2, gl: 0x83F0 };    // BC1 RGB
+    if (!fmt) return;
+
+    // progreso para la pantalla de carga: descarga y preparación de las 5 secciones
+    let bytes = 0, total = 0, capas = 0, totalCapas = C.ktx2.length * N, fallo = false;
+    progresoGL = () => fallo ? fotosListas / S.length : (total ? bytes / total : 0) * 0.75 + (capas / totalCapas) * 0.25;
+    const abandonar = (e) => { console.warn("Portada: se usan las imágenes fijas", e); fallo = true; cv.remove(); };
+
+    const cargarScript = () => new Promise((ok, mal) => {
+      if (self.BASIS) return ok();
+      const sc = document.createElement("script"); sc.src = C.transcodificador; sc.onload = ok; sc.onerror = mal; document.head.append(sc);
+    });
+    // descarga con avance de bytes
+    const descargar = (url) => fetch(url).then(async (r) => {
+      if (!r.ok) throw new Error(url);
+      const largo = +r.headers.get("Content-Length") || 0; total += largo;
+      const lector = r.body.getReader(), trozos = []; let n = 0;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; trozos.push(value); n += value.length; bytes += value.length; }
+      if (!largo) total += n;
+      const todo = new Uint8Array(n); let o = 0; for (const t of trozos) { todo.set(t, o); o += t.length; }
+      return todo;
+    });
+
+    cargarScript().then(() => BASIS()).then(async (M) => {
+      M.initializeBasis();
+      // de antemano se suma el tamaño de todos los archivos para que el avance sea parejo
+      const datos = await Promise.all(C.ktx2.map(descargar));
+      const texturas = [];
+      for (const bin of datos) {
+        const f = new M.KTX2File(bin);
+        if (!f.isValid()) throw new Error("ktx2 inválido");
+        const w = f.getWidth(), h = f.getHeight(), nCapas = Math.max(1, f.getLayers());
+        if (!f.startTranscoding()) throw new Error("transcodificación");
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, fmt.gl, w, h, nCapas);
+        for (let c = 0; c < nCapas; c++) {
+          const dst = new Uint8Array(f.getImageTranscodedSizeInBytes(0, c, 0, fmt.tf));
+          if (!f.transcodeImage(dst, 0, c, 0, fmt.tf, 0, -1, -1)) throw new Error("capa " + c);
+          gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, c, w, h, 1, fmt.gl, dst);
+          capas++;
+          if (c % 6 === 5) await new Promise((r) => setTimeout(r, 0));   // la pantalla de carga sigue animada
+        }
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        texturas.push({ tex, w, h });
+        f.close(); f.delete();
+      }
+      if (gl.getError() !== gl.NO_ERROR) throw new Error("subida de texturas");
+      arrancar(texturas);
+    }).catch(abandonar);
+
+    function arrancar(tx) {
+      const { w, h } = tx[0];
+      cv.width = w; cv.height = h;
+      // un rectángulo que llena el lienzo; el fragmento mezcla dos secciones durante el fundido
+      const vs = `#version 300 es
+in vec2 p; out vec2 uv;
+void main() { uv = vec2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
+      const fs = `#version 300 es
+precision mediump float; precision mediump sampler2DArray;
+uniform sampler2DArray a, b; uniform float ca, cb, m; in vec2 uv; out vec4 color;
+void main() { color = vec4(mix(texture(a, vec3(uv, ca)).rgb, texture(b, vec3(uv, cb)).rgb, m), 1.0); }`;
+      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error("programa");
+      gl.useProgram(pr);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = { a: gl.getUniformLocation(pr, "a"), b: gl.getUniformLocation(pr, "b"), ca: gl.getUniformLocation(pr, "ca"), cb: gl.getUniformLocation(pr, "cb"), m: gl.getUniformLocation(pr, "m") };
+      gl.uniform1i(U.a, 0); gl.uniform1i(U.b, 1);
+      gl.viewport(0, 0, w, h);
+
+      // aparece sobre las imágenes fijas y las reemplaza
+      lienzo.before(cv);
+      requestAnimationFrame(() => cv.classList.add("ps--visible"));
+      setTimeout(() => seccion.querySelectorAll(".ps__foto").forEach((im) => im.remove()), 900);
+      if (pista) pista.style.display = "";
+
+      // arrastre para girar (con inercia al soltar), como en escritorio
+      let x0 = 0, t0 = 0;
+      cv.addEventListener("pointerdown", (e) => {
+        if (pista) pista.classList.add("ps__pista--oculta");
+        arrastrando = true; x0 = e.clientX; t0 = performance.now(); vel = 0; cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!arrastrando) return;
+        const ahora = performance.now(), df = -(e.clientX - x0) / CONFIG.giro.sensibilidad;
+        angulo += df; vel = df / Math.max(8, ahora - t0); x0 = e.clientX; t0 = ahora;
+      });
+      const soltarGL = () => { if (arrastrando) { arrastrando = false; soltado = performance.now(); } };
+      cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
+
+      let anterior = seccionActual(), actualSec = anterior, desde = -1e9, dibujado = "", antesG = performance.now();
+      function cuadroGL(ahora) {
+        const dt = Math.min(64, ahora - antesG); antesG = ahora;
+        medirRefresco(dt);
+        const r = seccion.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight) {
+          const k = seccionActual();
+          if (k !== actualSec) { anterior = actualSec; actualSec = k; desde = ahora; paso = k; }
+          // giro automático sincronizado con la pantalla (como en escritorio) + arrastre con inercia
+          if (!arrastrando) {
+            vel *= Math.pow(0.95, dt / 16); angulo += vel * dt;
+            const vuelta = reducido ? 0 : clamp((ahora - soltado - 400) / 900, 0, 1);
+            acumulado += Math.max(1, Math.round(dt / refresco)) * vuelta / porFotograma;
+            while (acumulado >= 1) { angulo += 1; acumulado -= 1; }
+          }
+          actual = idx(angulo);
+          const m = reducido ? 1 : clamp((ahora - desde) / C.fundido, 0, 1);
+          const estado = actual + "|" + actualSec + "|" + anterior + "|" + m.toFixed(3);
+          if (estado !== dibujado) {   // solo se dibuja si cambió algo
+            dibujado = estado;
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[anterior].tex);
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[actualSec].tex);
+            gl.uniform1f(U.ca, actual); gl.uniform1f(U.cb, actual); gl.uniform1f(U.m, m * m * (3 - 2 * m));
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+        }
+        requestAnimationFrame(cuadroGL);
+      }
+      requestAnimationFrame(cuadroGL);
+    }
+  }
 
   // =====================================================================
   //  CELULAR: el giro y la cámara siguen al scroll
