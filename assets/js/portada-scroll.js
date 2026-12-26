@@ -96,9 +96,24 @@
   // La pantalla de carga (app.js) espera: los fotogramas normales, los de alta (comprimidos) y las copias
   // de la portada y la primera sección ya preparadas
   let altaListas = 0;
+  // En computadores con memoria de sobra, las cinco secciones se preparan en la pantalla de carga y se
+  // conservan todas: después de cargar no queda nada por preparar y cambiar de sección no le quita cuadros
+  // al giro. Se considera "de sobra" un equipo con tarjeta gráfica dedicada o que informa 8 GB o más, y solo
+  // si las cinco caben en unos 5 GB (con la ventana muy grande, p. ej. 4K, se vuelve a la forma anterior).
+  const holgado = (() => {
+    if (tactil) return false;
+    if ((navigator.deviceMemory || 0) >= 8) return true;
+    try {
+      const g = document.createElement("canvas").getContext("webgl");
+      const info = g && g.getExtension("WEBGL_debug_renderer_info");
+      const nombre = info ? g.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+      return /nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro|arc\(tm\) a|arc a\d/i.test(nombre);
+    } catch (e) { return false; }
+  })();
+  const todasLasSecciones = () => holgado && W * H * dpr * dpr * 4 * N * S.length < 5e9;
   window.PORTADA_SCROLL = { fotograma: () => actual, listos: () => (juegos.get(paso) || { listos: 0 }).listos, progreso: () => {
     // en celular basta con la portada y el viaje; la primera sección se prepara apenas se entra
-    const secs = tactil ? [0] : [0, 1];
+    const secs = tactil ? [0] : todasLasSecciones() ? S.map((_, k) => k) : [0, 1];
     const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + (GPU ? 1 : viaje.listos / N)) / (secs.length + 1);
     if (tactil) return progresoGL ? progresoGL() : fotosListas / S.length;
     return (cargados / N) * 0.3 + (altaListas / N) * 0.3 + c * 0.4;
@@ -279,6 +294,7 @@
     const vecinas = tactil ? [sec + dirUltima] : [sec + dirUltima, sec - dirUltima];
     vecinas.forEach((v) => { if (v >= 0 && v < S.length && !quiero.includes(v)) quiero.push(v); });
     if (!tactil && !quiero.includes(0)) quiero.push(0);
+    if (todasLasSecciones()) S.forEach((_, k) => { if (!quiero.includes(k)) quiero.push(k); });   // todas, si sobra memoria
     [...juegos.keys()].forEach((k) => { if (!quiero.includes(k)) soltarJuego(k); });
     const lista = quiero.map(juego);
     // juego del viaje: el fotograma completo, liviano (en celular, más pequeño todavía)
