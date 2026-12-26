@@ -35,6 +35,8 @@
       // acercamiento permitido en cada sección (sobre la imagen en alta); el rostro va más cerca para que se
       // distinga de la sección de los hombros. Debe coincidir con el que se usó al generar las texturas.
       ampliacionSeccion: [1.25, 2.1, 1.25, 1.25, 1.25],
+      // pantallas táctiles en horizontal (tabletas): encuadre como en escritorio, 1600 × 1000
+      ktx2h: ["s0", "s1", "s2", "s3", "s4"].map((n) => "visores/render-final/movil/ktx2h/" + n + ".ktx2?v=1"),
       transcodificador: "assets/vendor/basis/basis_transcoder.js",
       fundido: 600
     },
@@ -655,8 +657,12 @@
 
     // progreso para la pantalla de carga: descarga y preparación de las 5 secciones
     // avance por archivo (cada uno cuenta por igual desde el principio, para que la barra no salte)
-    const avance = C.ktx2.map(() => 0);
-    let capas = 0, totalCapas = C.ktx2.length * N, fallo = false, listo = false;
+    // en horizontal (tabletas), texturas con el encuadre de escritorio; en vertical, las del celular
+    const esHorizontal = () => innerWidth > innerHeight * 1.1 && innerWidth > 900;
+    const horizontal = esHorizontal();
+    const urls = horizontal ? C.ktx2h : C.ktx2;
+    const avance = urls.map(() => 0);
+    let capas = 0, totalCapas = urls.length * N, fallo = false, listo = false;
     progresoGL = () => fallo ? fotosListas / S.length
       : listo ? 1 : Math.min(0.999, (avance.reduce((a, b) => a + b, 0) / avance.length) * 0.85 + (capas / totalCapas) * 0.15);
     window.PORTADA_SCROLL.pesada = true;   // la pantalla de carga le da más peso y más tiempo a esta descarga
@@ -680,7 +686,7 @@
     cargarScript().then(() => BASIS()).then(async (M) => {
       M.initializeBasis();
       // de antemano se suma el tamaño de todos los archivos para que el avance sea parejo
-      const datos = await Promise.all(C.ktx2.map((u, i) => descargar(u, i)));
+      const datos = await Promise.all(urls.map((u, i) => descargar(u, i)));
       const texturas = [];
       for (const bin of datos) {
         const f = new M.KTX2File(bin);
@@ -760,31 +766,31 @@ void main() {
       const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const U = {}; ["tA", "tB", "tF", "mA", "mB", "mF", "capa", "solo"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
       gl.uniform1i(U.tA, 0); gl.uniform1i(U.tB, 1); gl.uniform1i(U.tF, 2);
-      // geometría con la que se hornearon las texturas (pantalla de referencia de 393×873 px)
-      const W0 = 393, H0 = 873, A0 = 73;
+      // geometría con la que se hornearon las texturas: pantalla vertical de referencia de 393×873 px (modelo
+      // centrado) o, en horizontal, de 1280×800 px con el modelo a un lado, como en escritorio
+      const R0 = horizontal ? { W0: 1280, H0: 800, A0: 73, ay: 0.5, dpr: 1.5 } : { W0: 393, H0: 873, A0: 73, ay: 0.42, dpr: 2.75 };
+      const { W0, H0, A0 } = R0;
       const AMP = C.ampliacionSeccion;
-      const geo = (cx, cy, lv, amp) => {
-        const vh = Math.exp(lv), Hu = H0 - A0, esc = Math.min(Hu / vh, W0 / (vh * 0.75), 2 * amp / 2.75);
-        const ay = 0.42, visible = Hu / esc, cer = clamp((1500 - vh) / 700, 0, 1);
+      const geo = (cx, cy, lv, amp, x) => {
+        const vh = Math.exp(lv), Hu = H0 - A0, esc = Math.min(Hu / vh, W0 / (vh * 0.75), 2 * amp / R0.dpr);
+        const ay = R0.ay, visible = Hu / esc, cer = clamp((1500 - vh) / 700, 0, 1);
         const cyy = cy + (cy - vh / 2 + visible * ay - cy) * cer;
-        return { esc, ox: W0 * 0.5 - cx * esc, oy: A0 + Hu * ay - cyy * esc };
+        const px = horizontal ? W0 * x : W0 * 0.5;
+        return { esc, ox: px - cx * esc, oy: A0 + Hu * ay - cyy * esc };
       };
-      const geoSec = S.map((q, i) => geo(q.cx, q.cy, Math.log(q.vh), AMP[i]));
+      const geoSec = S.map((q, i) => geo(q.cx, q.cy, Math.log(q.vh), AMP[i], q.x));
       // relación entre la pantalla con la cámara actual y la textura de una sección: uv_i = uv·k + (bx, by)
       const mapa = (g, i) => { const t = geoSec[i], k = t.esc / g.esc; return [k, (t.ox - g.ox * k) / W0, (t.oy - g.oy * k) / H0]; };
       gl.viewport(0, 0, w, h);
 
       // aparece sobre las imágenes fijas y las reemplaza
       lienzo.before(cv);
-      // En tabletas (y celulares) en horizontal, la imagen vertical no se estira a todo el ancho: va como un
-      // panel de la altura de la pantalla, del lado donde escritorio pone al modelo, y se desplaza con cada
-      // sección. Con la pantalla vertical sigue ocupando todo, como en el celular.
-      const panel = () => {
-        const horizontal = fijo.clientWidth > fijo.clientHeight * 1.1;
-        seccion.classList.toggle("ps--panel", horizontal);
-        seccion.style.setProperty("--panel-x", Math.round(S[actualSec].x * fijo.clientWidth) + "px");
-      };
-      addEventListener("resize", panel);
+      // si se gira la pantalla (vertical ↔ horizontal), las texturas cargadas ya no corresponden: se recarga
+      let giroPantalla = 0;
+      addEventListener("resize", () => {
+        clearTimeout(giroPantalla);
+        giroPantalla = setTimeout(() => { if (esHorizontal() !== horizontal) location.reload(); }, 700);
+      });
       requestAnimationFrame(() => cv.classList.add("ps--visible"));
       // las imágenes fijas quedan detrás, ocultas: si el sistema le quita la memoria de video a la página,
       // se retira el giro y vuelven a verse
@@ -826,8 +832,7 @@ void main() {
       cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
-      panel();
-      const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh), amp: AMP[actualSec] };
+      const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh), amp: AMP[actualSec], x: S[actualSec].x };
       const viajeGL = { desde: Object.assign({}, camGL), inicio: -1e9 };
       let perdido = false;
       function cuadroGL(ahora) {
@@ -842,7 +847,6 @@ void main() {
             anterior = actualSec; actualSec = k; paso = k;
             viajeGL.desde = Object.assign({}, camGL); viajeGL.inicio = ahora;
             textos(k);
-            panel();
           }
           // giro automático sincronizado con la pantalla (como en escritorio) + arrastre con inercia
           if (!arrastrando) {
@@ -857,16 +861,16 @@ void main() {
           const s = S[actualSec], d0 = viajeGL.desde;
           const tv = reducido ? 1 : clamp((ahora - viajeGL.inicio) / CONFIG.viaje, 0, 1), e = curvaViaje(tv);
           camGL.cx = d0.cx + (s.cx - d0.cx) * e; camGL.cy = d0.cy + (s.cy - d0.cy) * e; camGL.lv = d0.lv + (Math.log(s.vh) - d0.lv) * e;
-          camGL.amp = d0.amp + (AMP[actualSec] - d0.amp) * e;
+          camGL.amp = d0.amp + (AMP[actualSec] - d0.amp) * e; camGL.x = d0.x + (s.x - d0.x) * e;
           const quieta = tv >= 1;
-          if (quieta) Object.assign(camGL, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh), amp: AMP[actualSec] });
+          if (quieta) Object.assign(camGL, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh), amp: AMP[actualSec], x: s.x });
           const estado = quieta ? actual + "|" + actualSec : actual + "|" + camGL.cx + "|" + camGL.cy + "|" + camGL.lv;
           if (estado !== dibujado) {   // solo se dibuja si cambió algo
             dibujado = estado;
             gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[actualSec].tex);
             gl.uniform1f(U.capa, actual); gl.uniform1f(U.solo, quieta ? 1 : 0);
             if (!quieta) {
-              const g = geo(camGL.cx, camGL.cy, camGL.lv, camGL.amp);
+              const g = geo(camGL.cx, camGL.cy, camGL.lv, camGL.amp, camGL.x);
               gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[anterior].tex);
               gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[0].tex);
               gl.uniform3fv(U.mA, mapa(g, anterior)); gl.uniform3fv(U.mB, mapa(g, actualSec)); gl.uniform3fv(U.mF, mapa(g, 0));
