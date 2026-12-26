@@ -22,18 +22,16 @@
       escalaAlta: 2,             // cuántas veces más grandes son los de la carpeta alta
       ampliacionMax: 1           // zoom máximo: 1 = nunca se amplía un píxel del fotograma en alta (no se pixela)
     },
-    // Celular: fotogramas ya recortados y del tamaño justo para cada sección (sacados de los de alta), más
-    // un juego liviano para el viaje de la cámara. Así el teléfono no tiene que procesar imágenes grandes.
-    // Cada recorte dice qué parte del fotograma (px de 1348 × 1800) contiene, en el orden de las secciones.
-    movil: {
-      carpeta: "visores/render-final/movil/",   // s0 … s4 y viaje
-      recortes: [
-        { x: 295, y: 0, w: 756, h: 1616 },
-        { x: 546, y: 119, w: 268, h: 577 },
-        { x: 452, y: 79, w: 442, h: 965 },
-        { x: 445, y: 261, w: 456, h: 999 },
-        { x: 389, y: 450, w: 561, h: 1234 }
-      ]
+    // Celular: el modelo no gira solo; gira con el scroll (y se puede arrastrar). La cámara pasa de una
+    // sección a otra conforme se baja. Al detenerse, el fotograma se redibuja nítido desde el de alta.
+    celular: {
+      // fotograma que se ve en cada sección (pueden pasar de 120 para seguir girando en el mismo sentido):
+      // portada y rostro de frente a tres cuartos, hombros y cadera de espalda, torso de frente
+      fotogramas: [70, 190, 230, 300, 370],
+      giroQuieto: 6,         // fotogramas que gira dentro del tramo quieto de cada sección
+      sostener: 0.06,        // tramo de scroll (0 a 1) en que la cámara se queda quieta en cada sección
+      ampliacionMax: 1.25,   // zoom máximo respecto a la resolución de los fotogramas en alta
+      viaje: "visores/render-final/movil/viaje/"   // fotogramas livianos de respaldo mientras se mueve rápido
     },
     // Giro continuo: la misma velocidad del visor publicado (fotogramas por milisegundo: una vuelta ≈ 3,75 s)
     giro: { inicio: 70, velocidad: 0.032, sensibilidad: 3 /* píxeles de arrastre por fotograma */ },
@@ -91,11 +89,11 @@
     // en celular basta con la portada y el viaje; la primera sección se prepara apenas se entra
     const secs = tactil ? [0] : [0, 1];
     const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + viaje.listos / N) / (secs.length + 1);
-    if (tactil) return (movilListos / (N * (S.length + 1))) * 0.6 + c * 0.4;
+    if (tactil) return (movilListos / (N * 2)) * 0.8 + (viaje.listos / N) * 0.2;
     return (cargados / N) * 0.3 + (altaListas / N) * 0.3 + c * 0.4;
   } };
   (function cargarNormales() {
-    if (tactil) return;   // en celular se usan las versiones recortadas (ver "movil"); los normales solo si hacen falta
+    if (tactil) return;   // en celular los fotogramas se descargan comprimidos y se decodifican a pedido (ver iniciarCelular)
     const orden = []; for (let d = 0; d < N; d++) orden.push(idx(CONFIG.giro.inicio + d));
     let enCurso = 0, pos = 0;
     const terminado = () => {
@@ -132,7 +130,7 @@
   const lienzo = $("ps-lienzo"), ctx = lienzo.getContext("2d"), fijo = seccion.querySelector(".ps__fijo");
   let W = 0, H = 0, dpr = 0, arriba = 0, pintado = -1;
   function medir() {
-    const nDpr = Math.min(devicePixelRatio || 1, tactil ? 1.5 : 2);   // en celular 1,5×: nítido y cabe en la memoria
+    const nDpr = Math.min(devicePixelRatio || 1, tactil ? 3 : 2);   // en celular, la densidad real de la pantalla
     const nW = fijo.clientWidth, nH = fijo.clientHeight;
     const nArriba = document.querySelector(".barra")?.offsetHeight || 0;   // la barra fija tapa la parte de arriba
     // En el celular, la barra de direcciones aparece y se esconde al hacer scroll y eso dispara "resize"
@@ -193,7 +191,9 @@
   // Geometría de un encuadre: escala (px de pantalla por px del fotograma normal) y posición
   function geometria(c) {
     const vh = Math.exp(c.lv), Hu = H - arriba;
-    const escMax = F.escalaAlta * F.ampliacionMax / dpr;
+    // zoom máximo: nunca más allá de la resolución real de los fotogramas en alta (en celular, con un poco
+    // de margen, porque la pantalla es muy densa)
+    const escMax = F.escalaAlta * (tactil ? CONFIG.celular.ampliacionMax : F.ampliacionMax) / dpr;
     const esc = Math.min(Hu / vh, W / (vh * 0.75), escMax);
     const ax = ancho() ? c.x : 0.5, ay = ancho() ? 0.5 : 0.42;
     const caja = Math.min(W, CONFIG.anchoMax), px = (W - caja) / 2 + caja * ax;   // posición del modelo dentro de la caja
@@ -216,11 +216,8 @@
     const x0 = clamp(-g.ox / g.esc - m, 0, F.ancho), y0 = clamp(-g.oy / g.esc - m, 0, F.alto);
     const x1 = clamp((W - g.ox) / g.esc + m, 0, F.ancho), y1 = clamp((H - g.oy) / g.esc + m, 0, F.alto);
     const escala = g.esc * dpr;
-    // en celular, si el recorte preparado cubre lo que se ve, se usa tal cual
-    const rc = tactil && CONFIG.movil.recortes[sec];
-    const movil = !!rc && x0 >= rc.x - 2 && y0 >= rc.y - 2 && x1 <= rc.x + rc.w + 2 && y1 <= rc.y + rc.h + 2;
-    j = { sec, clave, bmps: new Array(N), listos: 0, cola: [], alta: escala > 1.05 && !tactil, movil,
-          rect: movil ? { x: rc.x, y: rc.y, w: rc.w, h: rc.h } : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+    j = { sec, clave, bmps: new Array(N), listos: 0, cola: [], alta: escala > 1.05,
+          rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
           ancho: Math.max(1, Math.round((x1 - x0) * escala)), alto: Math.max(1, Math.round((y1 - y0) * escala)) };
     for (let d = 0; d < N; d++) j.cola.push(idx(angulo + d));
     juegos.set(sec, j);
@@ -228,20 +225,14 @@
   }
   function soltarJuego(sec) { const j = juegos.get(sec); if (!j) return; j.bmps.forEach((b) => b && b.close && b.close()); juegos.delete(sec); }
   // decide qué juegos deben existir y avanza su preparación (primero la sección actual)
-  // ---------- Celular: todo se descarga en la pantalla de carga ----------
-  // Se descargan comprimidos (livianos en memoria) todos los fotogramas de celular: las cinco secciones y el
-  // viaje. Decodificados se mantienen solo la sección actual y la siguiente, a densidad 1,5×.
+  // ---------- Celular: descarga de los fotogramas normales y los livianos de respaldo ----------
   let movilListos = 0;
-  const urlMovil = (k, i) => CONFIG.movil.carpeta + (k === "v" ? "viaje" : "s" + k) + "/0_" + i + "." + F.ext;
-  if (tactil) {   // descarga de todo, primero la portada y el viaje
+  if (tactil) {
     const cola = [];
-    ["v", 0, 1, 2, 3, 4].forEach((k) => { for (let d = 0; d < N; d++) cola.push([k, idx(CONFIG.giro.inicio + d)]); });
+    for (let d = 0; d < N; d++) { const i = idx(CONFIG.giro.inicio + d); cola.push(CONFIG.celular.viaje + "0_" + i + "." + F.ext, F.normal + "0_" + i + "." + F.ext); }
     let activos = 0;
     const sigue = () => {
-      while (activos < 6 && cola.length) {
-        const [k, i] = cola.shift(); activos++;
-        archivo(urlMovil(k, i)).finally(() => { activos--; movilListos++; sigue(); });
-      }
+      while (activos < 6 && cola.length) { activos++; archivo(cola.shift()).finally(() => { activos--; movilListos++; sigue(); }); }
     };
     sigue();
   }
@@ -271,8 +262,7 @@
       if (j === viaje) {
         const i = viaje.cola.shift(); enCurso++;
         const clave = viaje.clave, e = viaje.escala;
-        (tactil ? archivo(CONFIG.movil.carpeta + "viaje/0_" + i + "." + F.ext).then((b) => b ? createImageBitmap(b) : null)
-          : listo[i] ? createImageBitmap(normal[i], { resizeWidth: Math.round(F.ancho * e), resizeHeight: Math.round(F.alto * e), resizeQuality: "high" }) : Promise.resolve(null))
+        (listo[i] ? createImageBitmap(normal[i], { resizeWidth: Math.round(F.ancho * e), resizeHeight: Math.round(F.alto * e), resizeQuality: "high" }) : Promise.resolve(null))
           .then((bmp) => {
             if (!bmp) { viaje.cola.push(i); return; }
             if (viaje.clave === clave) { viaje.bmps[i] = bmp; viaje.listos++; } else bmp.close && bmp.close();
@@ -282,12 +272,8 @@
         continue;
       }
       const i = j.cola.shift(), f = j.alta ? F.escalaAlta : 1, r = j.rect; enCurso++;
-      const fuente = j.movil ? archivo(CONFIG.movil.carpeta + "s" + j.sec + "/0_" + i + "." + F.ext)
-        : j.alta ? pedirAlta(i)
-        : tactil ? archivo(F.normal + "0_" + i + "." + F.ext)   // celular sin recorte que sirva (p. ej. acostado)
-        : Promise.resolve(listo[i] ? normal[i] : null);
-      fuente.then((src) => !src ? null : j.movil ? createImageBitmap(src)   // ya viene recortado y del tamaño justo
-          : createImageBitmap(src, r.x * f, r.y * f, r.w * f, r.h * f, { resizeWidth: j.ancho, resizeHeight: j.alto, resizeQuality: "high" }))
+      const fuente = j.alta ? pedirAlta(i) : Promise.resolve(listo[i] ? normal[i] : null);
+      fuente.then((src) => src ? createImageBitmap(src, r.x * f, r.y * f, r.w * f, r.h * f, { resizeWidth: j.ancho, resizeHeight: j.alto, resizeQuality: "high" }) : null)
         .then((bmp) => {
           if (!bmp) { j.cola.push(i); return; }
           if (juegos.get(j.sec) === j) { j.bmps[i] = bmp; j.listos++; } else bmp.close && bmp.close();
@@ -300,12 +286,12 @@
   // Ondas de fondo: una malla de puntos con forma de cinta que ondula y se tuerce en 3D (proyección en
   // perspectiva); los puntos más lejanos se ven más pequeños y tenues. Más unas motas de polvo flotando.
   const polvo = Array.from({ length: CONFIG.ondas.polvo }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.3 + Math.random() * 0.7, f: Math.random() * 6.28 }));
-  function ondas(t) {
+  function ondas(t, c = ctx) {
     const O = CONFIG.ondas, tt = reducido ? 0 : t * O.velocidad;
     const cols = tactil ? Math.round(O.columnas * 0.4) : O.columnas, filas = tactil ? Math.round(O.filas * 0.45) : O.filas;
     const ancho = H * 0.24, prof = H * 1.4;
-    ctx.save();
-    ctx.fillStyle = "rgb(225, 225, 235)";
+    c.save();
+    c.fillStyle = "rgb(225, 225, 235)";
     for (let i = 0; i <= cols; i++) {
       const u = i / cols, x0 = -W * 0.05 + u * W * 1.1;
       // eje de la cinta: dos ondas superpuestas que avanzan en sentidos distintos
@@ -322,22 +308,22 @@
         const a = O.opacidad * borde * (0.25 + 0.75 * cerca) * (0.6 + 0.4 * Math.abs(cg));
         if (a < 0.004) continue;
         const r = (0.6 + 0.7 * cerca) * p;
-        ctx.globalAlpha = a;
-        ctx.fillRect(x - r / 2, y - r / 2, r, r);
+        c.globalAlpha = a;
+        c.fillRect(x - r / 2, y - r / 2, r, r);
       }
     }
     // motas de polvo que flotan muy despacio (en celular se omiten)
     if (!tactil) for (const m of polvo) {
       const x = ((m.x + tt * 0.02 * m.v) % 1) * W, y = (m.y + Math.sin(tt * m.v + m.f) * 0.01) * H;
-      ctx.globalAlpha = O.opacidad * 0.5 * (0.5 + 0.5 * Math.sin(tt * 2 * m.v + m.f));
-      ctx.fillRect(x, y, 1.4, 1.4);
+      c.globalAlpha = O.opacidad * 0.5 * (0.5 + 0.5 * Math.sin(tt * 2 * m.v + m.f));
+      c.fillRect(x, y, 1.4, 1.4);
     }
-    ctx.restore();
+    c.restore();
   }
   // Fondo (color y brillo gris al 75 % de luminosidad): se dibuja una vez en un lienzo aparte y se reutiliza
   const capaFondo = document.createElement("canvas"), cf = capaFondo.getContext("2d");
   let claveFondo = "";
-  function fondo(px) {
+  function fondo(px, c = ctx) {
     const clave = [W, H, dpr, Math.round(px / 4)].join("|");
     if (clave !== claveFondo) {
       claveFondo = clave;
@@ -348,7 +334,7 @@
       gr.addColorStop(0, "hsla(0, 0%, 75%, 0.20)"); gr.addColorStop(1, "hsla(0, 0%, 75%, 0)");
       cf.fillStyle = gr; cf.fillRect(0, 0, W, H);
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(capaFondo, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(capaFondo, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function pintar(asentada) {
     const g = geometria(cam), esc = g.esc;
@@ -516,5 +502,138 @@
     if (tactil || cargados >= N) prepararCopias(seccionActual());   // también durante la pantalla de carga
     requestAnimationFrame(cuadro);
   }
-  requestAnimationFrame(cuadro);
+  if (tactil) iniciarCelular(); else requestAnimationFrame(cuadro);
+
+  // =====================================================================
+  //  CELULAR: el giro y la cámara siguen al scroll
+  // =====================================================================
+  // El lienzo del modelo solo se redibuja cuando cambia algo (scroll, arrastre o una imagen más nítida que
+  // llega); el fondo con la cinta de puntos va en un lienzo aparte, detrás, a 30 cuadros por segundo.
+  // Interpolación monótona (Fritsch–Carlson): movimiento continuo y sin rebotes entre puntos clave
+  function curva(xs, ys) {
+    const n = xs.length, d = [], m = new Array(n);
+    for (let k = 0; k < n - 1; k++) d[k] = (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]);
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let k = 1; k < n - 1; k++) m[k] = d[k - 1] * d[k] <= 0 ? 0 : (d[k - 1] + d[k]) / 2;
+    for (let k = 0; k < n - 1; k++) {
+      if (d[k] === 0) { m[k] = 0; m[k + 1] = 0; continue; }
+      const a = m[k] / d[k], b = m[k + 1] / d[k], q = a * a + b * b;
+      if (q > 9) { const t = 3 / Math.sqrt(q); m[k] = t * a * d[k]; m[k + 1] = t * b * d[k]; }
+    }
+    return (x) => {
+      if (x <= xs[0]) return ys[0];
+      if (x >= xs[n - 1]) return ys[n - 1];
+      let k = 0; while (x > xs[k + 1]) k++;
+      const h = xs[k + 1] - xs[k], t = (x - xs[k]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[k] + (t3 - 2 * t2 + t) * h * m[k] + (-2 * t3 + 3 * t2) * ys[k + 1] + (t3 - t2) * h * m[k + 1];
+    };
+  }
+  function iniciarCelular() {
+    const CC = CONFIG.celular;
+    const lf = document.createElement("canvas");
+    lf.className = "ps__lienzo ps__lienzo--fondo"; lf.setAttribute("aria-hidden", "true");
+    lienzo.before(lf);
+    const cfx = lf.getContext("2d");
+    let tamFondo = "";
+    const capaC = document.createElement("canvas");
+    // cámara: cada sección en su punto del recorrido, con un tramo quieto alrededor
+    const xs = [], vals = { cx: [], cy: [], lv: [], x: [], f: [] };
+    S.forEach((s, k) => {
+      const p = k / (S.length - 1), fk = CC.fotogramas[k];
+      [[p - CC.sostener, -1], [p + CC.sostener, 1]].forEach(([q, lado]) => {
+        q = clamp(q, 0, 1);
+        if (xs.length && q <= xs[xs.length - 1]) return;
+        xs.push(q); vals.cx.push(s.cx); vals.cy.push(s.cy); vals.lv.push(Math.log(s.vh)); vals.x.push(s.x);
+        vals.f.push(fk + lado * CC.giroQuieto / 2);
+      });
+    });
+    const camC = { cx: curva(xs, vals.cx), cy: curva(xs, vals.cy), lv: curva(xs, vals.lv), x: curva(xs, vals.x), f: curva(xs, vals.f) };
+    const enSeccion = (p) => S.some((s, k) => Math.abs(p - k / (S.length - 1)) <= CC.sostener + 1e-4);
+
+    // fotogramas livianos de respaldo, todos decodificados (pequeños)
+    for (let i = 0; i < N; i++) {
+      archivo(CC.viaje + "0_" + i + "." + F.ext).then((b) => b ? createImageBitmap(b) : null).then((bmp) => { if (bmp) { viaje.bmps[i] = bmp; viaje.listos++; necesita = true; } });
+    }
+    // imagen nítida a pedido: el fotograma actual recortado a lo que se ve y al tamaño exacto de la pantalla
+    let nitida = null, pedida = "", necesita = true, quietoDesde = 0;
+    function pedirNitida(i, g, deAlta) {
+      const x0 = clamp(-g.ox / g.esc, 0, F.ancho), y0 = clamp(-g.oy / g.esc, 0, F.alto);
+      const x1 = clamp((W - g.ox) / g.esc, 0, F.ancho), y1 = clamp((H - g.oy) / g.esc, 0, F.alto);
+      const clave = [i, deAlta ? 1 : 0, x0 | 0, y0 | 0, x1 | 0, y1 | 0, W, H].join("|");
+      if (pedida === clave || (nitida && nitida.clave === clave)) return;
+      pedida = clave;
+      const f = deAlta ? F.escalaAlta : 1;
+      const url = (deAlta ? F.alta : F.normal) + "0_" + i + "." + F.ext;
+      const ancho = Math.max(1, Math.round((x1 - x0) * g.esc * dpr)), alto = Math.max(1, Math.round((y1 - y0) * g.esc * dpr));
+      archivo(url).then((b) => b ? createImageBitmap(b, x0 * f, y0 * f, (x1 - x0) * f, (y1 - y0) * f, { resizeWidth: ancho, resizeHeight: alto, resizeQuality: "high" }) : null)
+        .then((bmp) => {
+          if (!bmp) return;
+          if (pedida !== clave) { bmp.close && bmp.close(); return; }   // ya se pidió otra
+          if (nitida && nitida.bmp.close) nitida.bmp.close();
+          nitida = { clave, bmp, i, alta: deAlta, rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+          pedida = ""; necesita = true;
+        }).catch(() => { pedida = ""; });
+    }
+
+    let ultimo = "", antesC = performance.now(), cuadroFondo = 0;
+    function cuadroCelular(ahora) {
+      const dt = Math.min(64, ahora - antesC); antesC = ahora;
+      const r = seccion.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < innerHeight) {
+        // fondo animado a ~30 cuadros por segundo
+        // (a densidad 1: es un fondo suave y tenue, no necesita la densidad completa de la pantalla)
+        if (++cuadroFondo % 2 === 0) {
+          const tam = [W, H].join("|");
+          if (tam !== tamFondo) {
+            tamFondo = tam; lf.width = W; lf.height = H;
+            capaC.width = W; capaC.height = H;
+            const c2 = capaC.getContext("2d");
+            c2.fillStyle = "#07070b"; c2.fillRect(0, 0, W, H);
+            const gr = c2.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.55);
+            gr.addColorStop(0, "hsla(0, 0%, 75%, 0.20)"); gr.addColorStop(1, "hsla(0, 0%, 75%, 0)");
+            c2.fillStyle = gr; c2.fillRect(0, 0, W, H);
+          }
+          cfx.setTransform(1, 0, 0, 1, 0, 0); cfx.drawImage(capaC, 0, 0); ondas(ahora, cfx);
+        }
+        const p = clamp(-r.top / Math.max(1, seccion.offsetHeight - H), 0, 1);
+        paso = seccionActual();
+        if (paso !== pasoMostrado) { textos(paso); pasoMostrado = paso; }
+        // giro: el que da el scroll, más lo que se haya arrastrado (con un poco de inercia al soltar)
+        if (!arrastrando && Math.abs(vel) > 0.0005) { angulo += vel * dt; vel *= Math.pow(0.92, dt / 16); }
+        const f = camC.f(p) + (angulo - CONFIG.giro.inicio);   // el del scroll + lo arrastrado
+        actual = idx(f);
+        Object.assign(cam, { cx: camC.cx(p), cy: camC.cy(p), lv: camC.lv(p), x: camC.x(p) });
+        const g = geometria(cam);
+        const estado = [actual, p.toFixed(4), W, H].join("|");
+        if (estado !== ultimo) { ultimo = estado; quietoDesde = ahora; necesita = true; }
+        // imagen nítida: si el scroll va despacio o se detiene, del fotograma normal; al quedarse quieto un
+        // momento, del de alta. Mientras se mueve rápido se usan los livianos (fluido)
+        const calma = ahora - quietoDesde;
+        if (calma > 70 || arrastrando) pedirNitida(actual, g, calma > 240 && !arrastrando);
+        if (necesita) { necesita = false; pintarCelular(g); }
+      }
+      requestAnimationFrame(cuadroCelular);
+    }
+    function pintarCelular(g) {
+      const esc = g.esc;
+      if (pista) pista.style.left = g.px + "px";
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sx = g.ox + F.ancho / 2 * esc, sy = g.oy + F.suelo * F.alto * esc;
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(1, 0.16);
+      const gs = ctx.createRadialGradient(0, 0, 0, 0, 0, 260 * esc);
+      gs.addColorStop(0, "rgba(0,0,0,0.65)"); gs.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gs; ctx.beginPath(); ctx.arc(0, 0, 260 * esc, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.imageSmoothingQuality = "high";
+      // la nítida si es del fotograma actual y del mismo encuadre; si no, el liviano de respaldo
+      const x0 = clamp(-g.ox / esc, 0, F.ancho), y0 = clamp(-g.oy / esc, 0, F.alto);
+      if (nitida && nitida.i === actual && Math.abs(nitida.rect.x - x0) < 1 && Math.abs(nitida.rect.y - y0) < 1) {
+        const rc = nitida.rect;
+        ctx.drawImage(nitida.bmp, g.ox + rc.x * esc, g.oy + rc.y * esc, rc.w * esc, rc.h * esc);
+      } else if (viaje.bmps[actual]) {
+        ctx.drawImage(viaje.bmps[actual], g.ox, g.oy, F.ancho * esc, F.alto * esc);
+      }
+    }
+    requestAnimationFrame(cuadroCelular);
+  }
 })();
