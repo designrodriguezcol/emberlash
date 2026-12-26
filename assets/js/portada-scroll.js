@@ -639,18 +639,35 @@ void main() {
       setTimeout(() => seccion.querySelectorAll(".ps__foto").forEach((im) => im.remove()), 900);
       if (pista) pista.style.display = "";
 
-      // arrastre para girar (con inercia al soltar), como en escritorio
-      let x0 = 0, t0 = 0;
+      // Arrastre para girar (con inercia al soltar). En celular el dedo también se usa para bajar, así que:
+      // no cuenta si el toque empieza sobre un texto o un enlace, y solo empieza a girar cuando el gesto es
+      // claramente horizontal; si es vertical, es scroll y el giro automático sigue sin interrupción.
+      let x0 = 0, t0 = 0, inicioX = 0, inicioY = 0, pendiente = false, dedo = null;
+      const sobreTexto = (x, y) => [...seccion.querySelectorAll(".ps__intro.ps--visible, .ps__cap.ps--visible")]
+        .some((caja) => [...caja.querySelectorAll("h1, h2, h3, p, a, button, img, span")].some((el) => {
+          const r = el.getBoundingClientRect(), m = 12;
+          return r.width && x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m;
+        }));
       cv.addEventListener("pointerdown", (e) => {
-        if (pista) pista.classList.add("ps__pista--oculta");
-        arrastrando = true; x0 = e.clientX; t0 = performance.now(); vel = 0; cv.setPointerCapture(e.pointerId);
+        if (sobreTexto(e.clientX, e.clientY)) return;
+        pendiente = true; dedo = e.pointerId; inicioX = e.clientX; inicioY = e.clientY;
       });
       cv.addEventListener("pointermove", (e) => {
+        if (pendiente && e.pointerId === dedo) {
+          const dx = Math.abs(e.clientX - inicioX), dy = Math.abs(e.clientY - inicioY);
+          if (dy > 8 && dy >= dx) { pendiente = false; return; }          // es scroll
+          if (dx > 10 && dx > dy * 1.3) {                                  // es giro
+            pendiente = false; arrastrando = true; x0 = e.clientX; t0 = performance.now(); vel = 0;
+            if (pista) pista.classList.add("ps__pista--oculta");
+            try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          return;
+        }
         if (!arrastrando) return;
         const ahora = performance.now(), df = -(e.clientX - x0) / CONFIG.giro.sensibilidad;
         angulo += df; vel = df / Math.max(8, ahora - t0); x0 = e.clientX; t0 = ahora;
       });
-      const soltarGL = () => { if (arrastrando) { arrastrando = false; soltado = performance.now(); } };
+      const soltarGL = () => { pendiente = false; if (arrastrando) { arrastrando = false; soltado = performance.now(); } };
       cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
