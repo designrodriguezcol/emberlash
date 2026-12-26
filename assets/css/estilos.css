@@ -66,10 +66,11 @@ img { display: block; max-width: 100%; }
   border-bottom: 1px solid transparent;
 }
 
+/* Sin desenfoque de fondo (backdrop-filter) en lo que queda encima de los visores y la portada: como el
+   modelo gira detrás, el navegador tendría que volver a desenfocar en cada cuadro y se perdían cuadros.
+   Un fondo casi opaco se ve prácticamente igual. */
 .barra.con-fondo {
-  background: rgba(8, 8, 10, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(8, 8, 10, 0.94);
   border-bottom-color: var(--linea);
 }
 
@@ -98,7 +99,6 @@ img { display: block; max-width: 100%; }
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
-  backdrop-filter: blur(10px);
   transition: border-color 0.2s, background 0.2s;
 }
 
@@ -317,9 +317,8 @@ img { display: block; max-width: 100%; }
   gap: 8px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(12, 12, 14, 0.7);
+  background: rgba(12, 12, 14, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
   font-size: 13px;
   color: var(--texto-suave);
   white-space: nowrap;
@@ -374,9 +373,8 @@ img { display: block; max-width: 100%; }
   gap: 6px;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(12, 12, 14, 0.6);
+  background: rgba(12, 12, 14, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
   opacity: 0.55;
   transition: opacity 0.25s;
 }
@@ -1266,9 +1264,7 @@ body.cargando { overflow: hidden; }
   height: 50px;
   border: 1px solid rgba(124, 134, 255, 0.5);
   border-radius: 50%;
-  background: rgba(14, 13, 16, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(14, 13, 16, 0.92);
   color: var(--texto);
   cursor: pointer;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
