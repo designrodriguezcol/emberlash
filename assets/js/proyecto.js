@@ -172,8 +172,8 @@ window.PROYECTO = {
       estado: "listo",                   // "pendiente" | "en-progreso" | "listo"
       descripcion: [   // un párrafo por línea
         "El esculpido se trabajó en dos fases.",
-        "Fase 1, el cuerpo: se esculpió la anatomía idealizada. El reto fue que las proporciones exageradas se vieran creíbles: senos con peso real, glúteos firmes, caderas que pasan con naturalidad a unos muslos gruesos y una musculatura sutil de guerrera.",
-        "Fase 2, la ropa y los accesorios: cabello, arnés, hombreras y accesorios. Las correas se esculpieron hundiéndose en la piel para marcar las curvas. Las manos de esqueleto aprietan los senos y dejan ver los pezones entre los dedos. La tanga se hunde en la entrepierna hasta marcar su sexo. Las hombreras con púas le dan el toque agresivo."
+        "Fase 1, el cuerpo: se esculpió la anatomía idealizada. El reto fue que las proporciones exageradas se vieran creíbles: senos con peso real y pezones grandes, glúteos firmes, caderas que pasan con naturalidad a unos muslos gruesos y una musculatura sutil de guerrera.",
+        "Fase 2, la ropa y los accesorios: cabello, arnés, hombreras y accesorios. Las correas se esculpieron hundiéndose en la piel para marcar las curvas. Las manos de esqueleto le estrujan los senos y dejan ver entre los dedos sus pezones, también estrujados. La tanga se hunde en la entrepierna hasta marcar su sexo. Las hombreras con púas le dan el toque agresivo."
       ],
       imagenes: [],
       visores: ["esculpido-fase-1", "esculpido-fase-2"],
