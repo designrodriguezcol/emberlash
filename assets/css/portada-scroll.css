@@ -2,7 +2,9 @@
 /* La sección es alta (su largo se define en portada-scroll.js); adentro, un escenario fijo del
    alto de la pantalla muestra el giro mientras se baja. */
 .ps { position: relative; height: 700vh; }
-.ps__fijo { position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate; }
+/* Altura de la parte visible: 100svh es la pantalla con las barras del navegador a la vista (la barra de
+   direcciones de Chrome, la barra inferior de Brave...), así nada de la portada queda escondido detrás */
+.ps__fijo { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
 .ps__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
 
 .ps__velo { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; }
@@ -70,7 +72,8 @@
     right: 0;
     max-width: none;
     transform: none;
-    padding: 90px var(--pad) 36px;
+    /* a la derecha queda libre el espacio del botón de volver arriba; abajo, el de la barra de gestos */
+    padding: 90px calc(var(--pad) + 58px) calc(36px + env(safe-area-inset-bottom)) var(--pad);
     background: linear-gradient(transparent, rgba(7, 7, 11, 0.92) 40%);
   }
   .ps__cap, .ps__cap--izq, .ps__cap--der {
@@ -80,7 +83,7 @@
     right: 0;
     max-width: none;
     text-align: left;
-    padding: 70px var(--pad) 48px;
+    padding: 70px calc(var(--pad) + 58px) calc(48px + env(safe-area-inset-bottom)) var(--pad);
     background: linear-gradient(transparent, rgba(7, 7, 11, 0.92) 45%);
   }
   .ps__cap--der h2::after { margin-left: 0; }
@@ -92,7 +95,7 @@
 
 /* ---------- Secciones: imanes de scroll, visibilidad de textos y arrastre ---------- */
 html.con-ps { scroll-snap-type: y proximity; }
-.ps__paso { position: absolute; left: 0; width: 1px; height: 100vh; scroll-snap-align: start; pointer-events: none; }
+.ps__paso { position: absolute; left: 0; width: 1px; height: 100vh; height: 100svh; scroll-snap-align: start; pointer-events: none; }
 .ps .ps__intro, .ps__cap, .ps__velo, .ps__nota { transition: opacity 0.5s ease, transform 0.5s ease; }
 .ps .ps__intro { opacity: 0; pointer-events: none; }
 .ps .ps__intro.ps--visible { opacity: 1; pointer-events: auto; }

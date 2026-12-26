@@ -62,10 +62,12 @@
   const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Estructura: un tramo de scroll por sección, con imán al inicio de cada una ----------
-  seccion.style.height = S.length * 100 + "vh";
+  // (en la unidad de la parte visible de la pantalla, la misma de la portada fija: ver el CSS)
+  const ud = CSS.supports && CSS.supports("height", "100svh") ? "svh" : "vh";
+  seccion.style.height = S.length * 100 + ud;
   S.forEach((s, i) => {
     const m = document.createElement("div");
-    m.className = "ps__paso"; m.style.top = i * 100 + "vh";
+    m.className = "ps__paso"; m.style.top = i * 100 + ud;
     seccion.append(m);
   });
   $("ps-capitulos").innerHTML = S.map((s, i) => i === 0 ? "" : `<div class="ps__cap ps__cap--${s.lado === "der" ? "der" : "izq"}" data-i="${i}"><h2></h2><p></p></div>`).join("");
