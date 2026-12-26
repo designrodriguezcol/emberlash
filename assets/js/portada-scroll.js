@@ -87,11 +87,11 @@
   // La pantalla de carga (app.js) espera: los fotogramas normales, los de alta (comprimidos) y las copias
   // de la portada y la primera sección ya preparadas
   let altaListas = 0;
-  window.PORTADA_SCROLL = { fotograma: () => actual, progreso: () => {
+  window.PORTADA_SCROLL = { fotograma: () => actual, listos: () => (juegos.get(paso) || { listos: 0 }).listos, progreso: () => {
     // en celular basta con la portada y el viaje; la primera sección se prepara apenas se entra
     const secs = tactil ? [0] : [0, 1];
     const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + viaje.listos / N) / (secs.length + 1);
-    if (tactil) return c;
+    if (tactil) return (movilListos / (N * (S.length + 1))) * 0.6 + c * 0.4;
     return (cargados / N) * 0.3 + (altaListas / N) * 0.3 + c * 0.4;
   } };
   (function cargarNormales() {
@@ -132,8 +132,8 @@
   const lienzo = $("ps-lienzo"), ctx = lienzo.getContext("2d"), fijo = seccion.querySelector(".ps__fijo");
   let W = 0, H = 0, dpr = 0, arriba = 0, pintado = -1;
   function medir() {
-    // en celulares se dibuja a menor densidad: las copias de los 120 fotogramas cuidan la memoria
-    const nDpr = Math.min(devicePixelRatio || 1, tactil ? 1 : 2), nW = fijo.clientWidth, nH = fijo.clientHeight;
+    const nDpr = Math.min(devicePixelRatio || 1, tactil ? 1.5 : 2);   // en celular 1,5×: nítido y cabe en la memoria
+    const nW = fijo.clientWidth, nH = fijo.clientHeight;
     const nArriba = document.querySelector(".barra")?.offsetHeight || 0;   // la barra fija tapa la parte de arriba
     // En el celular, la barra de direcciones aparece y se esconde al hacer scroll y eso dispara "resize"
     // aunque la portada no cambie de tamaño: solo se rehace todo si el tamaño cambió de verdad.
@@ -228,6 +228,23 @@
   }
   function soltarJuego(sec) { const j = juegos.get(sec); if (!j) return; j.bmps.forEach((b) => b && b.close && b.close()); juegos.delete(sec); }
   // decide qué juegos deben existir y avanza su preparación (primero la sección actual)
+  // ---------- Celular: todo se descarga en la pantalla de carga ----------
+  // Se descargan comprimidos (livianos en memoria) todos los fotogramas de celular: las cinco secciones y el
+  // viaje. Decodificados se mantienen solo la sección actual y la siguiente, a densidad 1,5×.
+  let movilListos = 0;
+  const urlMovil = (k, i) => CONFIG.movil.carpeta + (k === "v" ? "viaje" : "s" + k) + "/0_" + i + "." + F.ext;
+  if (tactil) {   // descarga de todo, primero la portada y el viaje
+    const cola = [];
+    ["v", 0, 1, 2, 3, 4].forEach((k) => { for (let d = 0; d < N; d++) cola.push([k, idx(CONFIG.giro.inicio + d)]); });
+    let activos = 0;
+    const sigue = () => {
+      while (activos < 6 && cola.length) {
+        const [k, i] = cola.shift(); activos++;
+        archivo(urlMovil(k, i)).finally(() => { activos--; movilListos++; sigue(); });
+      }
+    };
+    sigue();
+  }
   function prepararCopias(sec) {
     // en computador: la portada siempre lista, más la actual y sus vecinas; en celular solo la actual y la
     // siguiente en la dirección del scroll, para cuidar la memoria del teléfono
