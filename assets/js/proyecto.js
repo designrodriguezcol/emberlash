@@ -154,7 +154,7 @@ window.PROYECTO = {
       descripcion: [   // un párrafo por línea
         "Emberlash es un personaje completamente original donde se cruzan el erotismo, la fantasía oscura y la violencia. Su nombre une dos ideas: ember, la brasa que nunca termina de apagarse, y lash, el latigazo rápido y certero. Así es ella: una demonio que escapó del inframundo y lucha por romper las cadenas que todavía la atan a él, mientras descubre, entre los humanos, el placer de decidir por sí misma.",
         "Fue concebida como una heroína de acción tan seductora como letal, para quien la sensualidad es un arma más. Sus ojos negros con pupilas rojas delatan su origen demoníaco, y el cabello rojo y las marcas anaranjadas que recorren su piel evocan el fuego del que viene. Unas manos de esqueleto rojas, fundidas a su cuerpo, le sujetan los senos exhibiéndolos parcialmente. El arnés de correas negras, ceñido a cada curva, recuerda las ataduras de las que intenta liberarse, convertidas ahora en armadura y en provocación. Abajo, una tanga ceñida marca su anatomía sin pudor. Las hombreras con púas, los brazaletes y las botas altas completan una silueta que intimida y atrae a la vez.",
-        "Cada elemento cuenta quién es antes de que diga una palabra: alguien que nació entre llamas, que sabe exactamente el efecto que causa y que pelea por elegir su propio destino."
+        "Cada elemento cuenta quién es antes de que diga una palabra: alguien que nació entre llamas, que sabe exactamente el efecto que causa y que pelea solo por sus propios deseos."
       ],
       // Video sin controles, silenciado y en bucle
       video: { src: "proceso/referencias.mp4", poster: "proceso/referencias-poster.jpg", ancho: 1920, alto: 804 },
