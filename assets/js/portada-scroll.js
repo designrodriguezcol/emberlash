@@ -184,6 +184,12 @@
   const cam = { cx: S[0].cx, cy: S[0].cy, lv: Math.log(S[0].vh), x: S[0].x };
   let paso = seccionActual(), pasoMostrado = -1;
   Object.assign(cam, { cx: S[paso].cx, cy: S[paso].cy, lv: Math.log(S[paso].vh), x: S[paso].x });
+  // Viaje de la cámara (escritorio): arranca en cuanto se pide la sección, sin esperar a que la página se
+  // desplace, y sigue una curva de aceleración y frenado de duración fija (antes era un frenado exponencial
+  // encadenado al desplazamiento: empezaba tarde y tardaba en asentarse, por eso se sentía pesado)
+  let destinoPaso = -1, destinoHasta = 0;
+  let viajeHacia = paso, viajeInicio = -1e9, viajeDesde = Object.assign({}, cam);
+  const curvaViaje = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
   function textos(i) {
     intro.classList.toggle("ps--visible", i === 0);
@@ -395,6 +401,7 @@
   const inicioPortada = () => seccion.getBoundingClientRect().top + scrollY;
   const irA = (i) => {
     bloqueo = performance.now() + CONFIG.viaje;
+    destinoPaso = i; destinoHasta = performance.now() + CONFIG.viaje + 500;
     const y = inicioPortada() + i * H;
     if (tactil) scrollTo({ top: y, behavior: reducido ? "auto" : "smooth" }); else deslizar(y);
   };
@@ -527,7 +534,7 @@
     medirRefresco(dt);
     const r = seccion.getBoundingClientRect();
     if (r.bottom > 0 && r.top < innerHeight) {   // solo trabaja mientras la portada está a la vista
-      paso = seccionActual();
+      paso = ahora < destinoHasta && destinoPaso >= 0 ? destinoPaso : seccionActual();
       if (paso !== pasoMostrado) { textos(paso); pasoMostrado = paso; }
       // giro: tras soltar, la inercia se apaga y el giro automático vuelve poco a poco.
       // El giro automático avanza un fotograma cada cierto número exacto de refrescos de la pantalla
@@ -541,12 +548,13 @@
         while (acumulado >= 1) { angulo += 1; acumulado -= 1; }
       }
       // cámara hacia la sección actual; al llegar se fija exacta y se usan las copias de esa sección
-      const s = S[paso], k = reducido ? 1 : 1 - Math.exp(-dt / (CONFIG.viaje / 4));
-      cam.cx += (s.cx - cam.cx) * k; cam.cy += (s.cy - cam.cy) * k;
-      cam.lv += (Math.log(s.vh) - cam.lv) * k; cam.x += (s.x - cam.x) * k;
+      const s = S[paso];
+      if (paso !== viajeHacia) { viajeHacia = paso; viajeInicio = ahora; viajeDesde = Object.assign({}, cam); }
+      const tv = reducido ? 1 : clamp((ahora - viajeInicio) / CONFIG.viaje, 0, 1), e = curvaViaje(tv);
+      cam.cx = viajeDesde.cx + (s.cx - viajeDesde.cx) * e; cam.cy = viajeDesde.cy + (s.cy - viajeDesde.cy) * e;
+      cam.lv = viajeDesde.lv + (Math.log(s.vh) - viajeDesde.lv) * e; cam.x = viajeDesde.x + (s.x - viajeDesde.x) * e;
       const asentadaAntes = camQuieta;
-      const asentada = Math.abs(s.cx - cam.cx) < 0.3 && Math.abs(s.cy - cam.cy) < 0.3 && Math.abs(Math.log(s.vh) - cam.lv) < 0.002 && Math.abs(s.x - cam.x) < 0.0008;
-      if (asentada) Object.assign(cam, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh), x: s.x });
+      const asentada = tv >= 1;
       camQuieta = asentada;
       // en celular solo se redibuja cuando cambia el fotograma, la cámara se mueve o hay arrastre:
       // la mitad de trabajo para la tarjeta gráfica del teléfono (el fondo ondula al mismo ritmo del giro)
