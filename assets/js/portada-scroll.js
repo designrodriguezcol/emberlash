@@ -31,7 +31,10 @@
       // Giro en celular con la tarjeta gráfica: por sección, los 120 fotogramas en un archivo KTX2 (Basis
       // Universal) que se mantiene comprimido incluso en la memoria de video. Si el teléfono no lo soporta,
       // se quedan las imágenes fijas de arriba.
-      ktx2: ["s0", "s1", "s2", "s3", "s4"].map((n) => "visores/render-final/movil/ktx2/" + n + ".ktx2"),
+      ktx2: ["s0", "s1", "s2", "s3", "s4"].map((n) => "visores/render-final/movil/ktx2/" + n + ".ktx2?v=2"),
+      // acercamiento permitido en cada sección (sobre la imagen en alta); el rostro va más cerca para que se
+      // distinga de la sección de los hombros. Debe coincidir con el que se usó al generar las texturas.
+      ampliacionSeccion: [1.25, 2.1, 1.25, 1.25, 1.25],
       transcodificador: "assets/vendor/basis/basis_transcoder.js",
       fundido: 600
     },
@@ -759,13 +762,14 @@ void main() {
       gl.uniform1i(U.tA, 0); gl.uniform1i(U.tB, 1); gl.uniform1i(U.tF, 2);
       // geometría con la que se hornearon las texturas (pantalla de referencia de 393×873 px)
       const W0 = 393, H0 = 873, A0 = 73;
-      const geo = (cx, cy, lv) => {
-        const vh = Math.exp(lv), Hu = H0 - A0, esc = Math.min(Hu / vh, W0 / (vh * 0.75), 2 * 1.25 / 2.75);
+      const AMP = C.ampliacionSeccion;
+      const geo = (cx, cy, lv, amp) => {
+        const vh = Math.exp(lv), Hu = H0 - A0, esc = Math.min(Hu / vh, W0 / (vh * 0.75), 2 * amp / 2.75);
         const ay = 0.42, visible = Hu / esc, cer = clamp((1500 - vh) / 700, 0, 1);
         const cyy = cy + (cy - vh / 2 + visible * ay - cy) * cer;
         return { esc, ox: W0 * 0.5 - cx * esc, oy: A0 + Hu * ay - cyy * esc };
       };
-      const geoSec = S.map((q) => geo(q.cx, q.cy, Math.log(q.vh)));
+      const geoSec = S.map((q, i) => geo(q.cx, q.cy, Math.log(q.vh), AMP[i]));
       // relación entre la pantalla con la cámara actual y la textura de una sección: uv_i = uv·k + (bx, by)
       const mapa = (g, i) => { const t = geoSec[i], k = t.esc / g.esc; return [k, (t.ox - g.ox * k) / W0, (t.oy - g.oy * k) / H0]; };
       gl.viewport(0, 0, w, h);
@@ -813,7 +817,7 @@ void main() {
       cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
-      const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh) };
+      const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh), amp: AMP[actualSec] };
       const viajeGL = { desde: Object.assign({}, camGL), inicio: -1e9 };
       let perdido = false;
       function cuadroGL(ahora) {
@@ -842,15 +846,16 @@ void main() {
           const s = S[actualSec], d0 = viajeGL.desde;
           const tv = reducido ? 1 : clamp((ahora - viajeGL.inicio) / CONFIG.viaje, 0, 1), e = curvaViaje(tv);
           camGL.cx = d0.cx + (s.cx - d0.cx) * e; camGL.cy = d0.cy + (s.cy - d0.cy) * e; camGL.lv = d0.lv + (Math.log(s.vh) - d0.lv) * e;
+          camGL.amp = d0.amp + (AMP[actualSec] - d0.amp) * e;
           const quieta = tv >= 1;
-          if (quieta) Object.assign(camGL, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh) });
+          if (quieta) Object.assign(camGL, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh), amp: AMP[actualSec] });
           const estado = quieta ? actual + "|" + actualSec : actual + "|" + camGL.cx + "|" + camGL.cy + "|" + camGL.lv;
           if (estado !== dibujado) {   // solo se dibuja si cambió algo
             dibujado = estado;
             gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[actualSec].tex);
             gl.uniform1f(U.capa, actual); gl.uniform1f(U.solo, quieta ? 1 : 0);
             if (!quieta) {
-              const g = geo(camGL.cx, camGL.cy, camGL.lv);
+              const g = geo(camGL.cx, camGL.cy, camGL.lv, camGL.amp);
               gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[anterior].tex);
               gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[0].tex);
               gl.uniform3fv(U.mA, mapa(g, anterior)); gl.uniform3fv(U.mB, mapa(g, actualSec)); gl.uniform3fv(U.mF, mapa(g, 0));
