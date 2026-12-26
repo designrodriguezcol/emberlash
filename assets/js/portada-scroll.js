@@ -514,8 +514,12 @@
     if (!fmt) return;
 
     // progreso para la pantalla de carga: descarga y preparación de las 5 secciones
-    let bytes = 0, total = 0, capas = 0, totalCapas = C.ktx2.length * N, fallo = false;
-    progresoGL = () => fallo ? fotosListas / S.length : (total ? bytes / total : 0) * 0.75 + (capas / totalCapas) * 0.25;
+    // avance por archivo (cada uno cuenta por igual desde el principio, para que la barra no salte)
+    const avance = C.ktx2.map(() => 0);
+    let capas = 0, totalCapas = C.ktx2.length * N, fallo = false, listo = false;
+    progresoGL = () => fallo ? fotosListas / S.length
+      : listo ? 1 : Math.min(0.999, (avance.reduce((a, b) => a + b, 0) / avance.length) * 0.85 + (capas / totalCapas) * 0.15);
+    window.PORTADA_SCROLL.pesada = true;   // la pantalla de carga le da más peso y más tiempo a esta descarga
     const abandonar = (e) => { console.warn("Portada: se usan las imágenes fijas", e); fallo = true; cv.remove(); };
 
     const cargarScript = () => new Promise((ok, mal) => {
@@ -523,12 +527,12 @@
       const sc = document.createElement("script"); sc.src = C.transcodificador; sc.onload = ok; sc.onerror = mal; document.head.append(sc);
     });
     // descarga con avance de bytes
-    const descargar = (url) => fetch(url).then(async (r) => {
+    const descargar = (url, i) => fetch(url).then(async (r) => {
       if (!r.ok) throw new Error(url);
-      const largo = +r.headers.get("Content-Length") || 0; total += largo;
+      const largo = +r.headers.get("Content-Length") || 0;
       const lector = r.body.getReader(), trozos = []; let n = 0;
-      for (;;) { const { done, value } = await lector.read(); if (done) break; trozos.push(value); n += value.length; bytes += value.length; }
-      if (!largo) total += n;
+      for (;;) { const { done, value } = await lector.read(); if (done) break; trozos.push(value); n += value.length; avance[i] = largo ? Math.min(1, n / largo) : 0.5; }
+      avance[i] = 1;
       const todo = new Uint8Array(n); let o = 0; for (const t of trozos) { todo.set(t, o); o += t.length; }
       return todo;
     });
@@ -536,7 +540,7 @@
     cargarScript().then(() => BASIS()).then(async (M) => {
       M.initializeBasis();
       // de antemano se suma el tamaño de todos los archivos para que el avance sea parejo
-      const datos = await Promise.all(C.ktx2.map(descargar));
+      const datos = await Promise.all(C.ktx2.map((u, i) => descargar(u, i)));
       const texturas = [];
       for (const bin of datos) {
         const f = new M.KTX2File(bin);
@@ -562,7 +566,7 @@
       }
       if (gl.getError() !== gl.NO_ERROR) throw new Error("subida de texturas");
       arrancar(texturas);
-    }).catch(abandonar);
+    }).catch((e) => { try { abandonar(e); } finally { window.PORTADA_SCROLL.pesada = false; } });
 
     function arrancar(tx) {
       const { w, h } = tx[0];
@@ -636,6 +640,7 @@ void main() { color = vec4(mix(texture(a, vec3(uv, ca)).rgb, texture(b, vec3(uv,
         requestAnimationFrame(cuadroGL);
       }
       requestAnimationFrame(cuadroGL);
+      listo = true;
     }
   }
 

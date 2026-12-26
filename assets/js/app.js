@@ -724,7 +724,7 @@
     const completas = precargarCompletas();
     const inicio = performance.now();
     const MINIMO = 1600;   // tiempo mínimo para que se vea la animación
-    const MAXIMO = 60000;  // nunca esperar más de esto
+    let MAXIMO = 60000;    // nunca esperar más de esto (en celular la portada pesa más: se amplía abajo)
     const porcentaje = document.getElementById("carga-porcentaje");
     const barraCarga = carga.querySelector(".carga__barra i");
 
@@ -739,8 +739,11 @@
     const progreso = () => {
       const pImg = imagenes.length ? imagenes.filter((i) => i.complete).length / imagenes.length : 1;
       const pVid = videos.length ? videos.filter(videoListo).length / videos.length : 1;
-      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, window.PORTADA_SCROLL || null, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
-      const pVisores = lista.length ? lista.reduce((a, v) => a + Math.min(1, v.progreso()), 0) / lista.length : 1;
+      const PS = window.PORTADA_SCROLL || null;
+      const pesada = PS && PS.pesada;   // celular: la descarga del giro de la portada es casi todo el peso
+      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, pesada ? null : PS, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
+      let pVisores = lista.length ? lista.reduce((a, v) => a + Math.min(1, v.progreso()), 0) / lista.length : 1;
+      if (pesada) { MAXIMO = 240000; pVisores = pVisores * 0.15 + Math.min(1, PS.progreso()) * 0.85; }
       const pBase = (paginaCargada ? 0.5 : 0) + (fuentes ? 0.5 : 0);
       return pVisores * 0.8 + pImg * 0.1 + pVid * 0.05 + pBase * 0.05;
     };
