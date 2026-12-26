@@ -74,7 +74,7 @@ window.PROYECTO = {
       id: "blocking",
       miniatura: "proceso/miniaturas/blocking-37.webp?v=2",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Blocking",
-      descripcion: "Las primeras formas: proporciones idealizadas y una silueta que ya seduce.",
+      descripcion: "Primeras formas y proporciones idealizadas.",
       carpeta: "visores/blocking",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/blocking/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
       cantidad: 120,
@@ -92,7 +92,7 @@ window.PROYECTO = {
       id: "esculpido-fase-1",
       miniatura: "proceso/miniaturas/esculpido-fase-1-37.webp?v=3",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Esculpido · Fase 1",
-      descripcion: "El cuerpo: anatomía voluptuosa, firme y creíble.",
+      descripcion: "El cuerpo: voluptuoso, firme y creíble.",
       carpeta: "visores/esculpido-fase-1",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/esculpido-fase-1/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
       cantidad: 120,
@@ -110,7 +110,7 @@ window.PROYECTO = {
       id: "esculpido-fase-2",
       miniatura: "proceso/miniaturas/esculpido-fase-2-37.webp?v=2",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Esculpido · Fase 2",
-      descripcion: "El arnés, las hombreras y las manos de esqueleto ciñéndose a su piel.",
+      descripcion: "Arnés, hombreras y manos de esqueleto sobre su piel.",
       carpeta: "visores/esculpido-fase-2",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/esculpido-fase-2/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
       cantidad: 120,
@@ -128,7 +128,7 @@ window.PROYECTO = {
       id: "render-final",
       miniatura: "proceso/miniaturas/render-final-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Render final",
-      descripcion: "Emberlash terminada: piel, látex y cuero bajo la luz.",
+      descripcion: "El personaje terminado, con piel, látex y cuero.",
       carpeta: "visores/render-final",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/render-final/alta",   // los mismos 120 a 2696 × 3600: solo se descargan al hacer zoom
       cantidad: 120,
@@ -152,10 +152,9 @@ window.PROYECTO = {
       titulo: "Concepto y referencias",
       estado: "listo",
       descripcion: [   // un párrafo por línea
-        "Emberlash es un personaje completamente original donde se cruzan el erotismo, la fantasía oscura y la violencia. Su nombre une dos ideas: ember, la brasa que nunca termina de apagarse, y lash, el latigazo rápido y certero. Así es ella: una demonio que escapó del inframundo y lucha por romper las cadenas que todavía la atan a él, mientras descubre, entre los humanos, el placer de decidir por sí misma.",
-        "Fue concebida como una heroína de acción tan seductora como letal, para quien la sensualidad es un arma más. Sus ojos negros con pupilas rojas delatan su origen demoníaco, y el cabello rojo y las marcas anaranjadas que recorren su piel evocan el fuego del que viene. Unas manos de esqueleto rojas, fundidas a su cuerpo, le sujetan los senos exhibiéndolos parcialmente. El arnés de correas negras, ceñido a cada curva, recuerda las ataduras de las que intenta liberarse, convertidas ahora en armadura y en provocación. Abajo, una tanga ceñida le marca la vagina y el clítoris sin ningún pudor. Las hombreras con púas, los brazaletes y las botas altas completan una silueta que intimida y atrae a la vez.",
-        "Para construirla reuní un tablero de referencias que mezcla fotografía y fantasía. Las fotos de modelos reales sirvieron para estudiar la anatomía de un cuerpo voluptuoso: el peso de los senos, la curva de las caderas y los glúteos, y el brillo de una piel aceitada que después se tradujo en el acabado húmedo del render. La lencería de arneses y correas, con cadenas incluidas, inspiró la forma en que las tiras se ciñen y se hunden en la piel, y una pose con unas manos cubriendo los senos dio origen a las manos de esqueleto. Del lado de la fantasía, guerreras pelirrojas armadas con guadañas, demonios de piel roja e ilustraciones de rostros de mirada feroz definieron su cabello, su expresión y su origen infernal, mientras que los trajes de látex y las botas altas completaron su vestuario.",
-        "Cada elemento cuenta quién es antes de que diga una palabra: alguien que nació entre llamas, que sabe exactamente el efecto que causa y que pelea solo por sus propios deseos."
+        "Emberlash es un personaje original que mezcla erotismo explícito, fantasía oscura y violencia. Es una demonio que escapó del inframundo y lucha por romper las cadenas que todavía la atan a él, mientras vive entre los humanos siguiendo solo sus propios deseos.",
+        "Es una heroína de acción sexualizada, con proporciones idealizadas y ropa reveladora. Sus ojos negros con pupilas rojas muestran su origen demoníaco, y el cabello rojo y las marcas anaranjadas de su piel representan el fuego del que viene. Unas manos de esqueleto rojas, fundidas a su cuerpo, le sujetan los senos exhibiéndolos parcialmente. El arnés de correas negras recuerda las ataduras de las que intenta liberarse. La tanga ceñida le marca la vagina y el clítoris. Las hombreras con púas, los brazaletes y las botas altas le dan una silueta agresiva.",
+        "Para construirla reuní un tablero de referencias de fotografía erótica y fantasía. Las fotos de modelos reales sirvieron para estudiar la anatomía de un cuerpo voluptuoso: el peso de los senos, las caderas, los glúteos y el brillo de la piel aceitada, que luego se usó en el acabado del render. La lencería de arneses, correas y cadenas definió cómo las tiras se aprietan contra la piel, y una pose con manos cubriendo los senos dio origen a las manos de esqueleto. De la fantasía tomé guerreras pelirrojas con guadañas, demonios de piel roja y rostros de mirada feroz para su cabello, su expresión y su origen infernal. Los trajes de látex y las botas altas completaron el vestuario."
       ],
       // Video sin controles, silenciado y en bucle
       video: { src: "proceso/referencias.mp4", poster: "proceso/referencias-poster.jpg", ancho: 1920, alto: 804 },
@@ -164,7 +163,7 @@ window.PROYECTO = {
     {
       titulo: "Blocking",
       estado: "listo",
-      descripcion: "Antes del detalle, la actitud. En el blocking se definieron las proporciones que la hacen inconfundible: el contraste entre una cintura mínima y unas caderas amplias, el volumen generoso del pecho y la curva marcada de los glúteos. Con formas simples se buscó que la silueta se leyera sensual y poderosa incluso de lejos y en sombra, porque si la figura no seduce en el blocking, ningún detalle lo arregla después.",
+      descripcion: "En el blocking se definieron las proporciones del cuerpo: cintura mínima, caderas anchas, pecho grande y glúteos redondos. Con formas simples se comprobó que la silueta fuera sensual y fácil de leer desde lejos, antes de pasar al detalle.",
       imagenes: [],
       visor: "blocking"
     },
@@ -173,8 +172,8 @@ window.PROYECTO = {
       estado: "listo",                   // "pendiente" | "en-progreso" | "listo"
       descripcion: [   // un párrafo por línea
         "El esculpido se trabajó en dos fases.",
-        "Fase 1, el cuerpo: aquí la anatomía idealizada tomó forma. El reto fue que esas proporciones exageradas siguieran siendo creíbles: senos con peso real, glúteos firmes que se sostienen solos, caderas que fluyen hacia los muslos y una musculatura sutil que recuerda que es una guerrera y no solo un cuerpo para mirar.",
-        "Fase 2, lo que la viste y lo que deja ver: cabello, arnés, hombreras y accesorios. Cada correa se esculpió para ceñirse a la piel y hundirse apenas en ella, marcando las curvas en lugar de cubrirlas. Las manos de esqueleto se fundieron sobre sus senos, dejando asomar sus pezones entre los dedos; la tanga se esculpió hundiéndose en su entrepierna hasta marcar su sexo, y las hombreras con púas le dieron el filo agresivo que equilibra tanta sensualidad."
+        "Fase 1, el cuerpo: se esculpió la anatomía idealizada. El reto fue que las proporciones exageradas se vieran creíbles: senos con peso real, glúteos firmes, caderas que pasan con naturalidad a unos muslos gruesos y una musculatura sutil de guerrera.",
+        "Fase 2, la ropa y los accesorios: cabello, arnés, hombreras y accesorios. Las correas se esculpieron hundiéndose en la piel para marcar las curvas. Las manos de esqueleto aprietan los senos y dejan ver los pezones entre los dedos. La tanga se hunde en la entrepierna hasta marcar su sexo. Las hombreras con púas le dan el toque agresivo."
       ],
       imagenes: [],
       visores: ["esculpido-fase-1", "esculpido-fase-2"],
@@ -187,7 +186,7 @@ window.PROYECTO = {
     {
       titulo: "Render final",
       estado: "listo",
-      descripcion: "El render, hecho en KeyShot, es donde todo cobra vida. El látex y el cuero brillan húmedos, el metal corta la luz y la piel conserva la suavidad que invita a recorrerla con la mirada. Se publicó como un visor 360° de 120 fotogramas con zoom en alta resolución, para que cada curva y cada detalle puedan observarse desde cualquier ángulo y tan de cerca como se quiera.",
+      descripcion: "El render se hizo en KeyShot. El látex y el cuero tienen un acabado húmedo, el metal refleja la luz y la piel se ve suave. Se publicó como un visor 360° de 120 fotogramas con zoom en alta resolución, para ver cada curva y cada detalle desde cualquier ángulo.",
       imagenes: [],
       visor: "render-final"
     }
