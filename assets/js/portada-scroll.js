@@ -24,6 +24,10 @@
     },
     // Giro continuo: la misma velocidad del visor publicado (fotogramas por milisegundo: una vuelta ≈ 3,75 s)
     giro: { inicio: 70, velocidad: 0.032, sensibilidad: 3 /* píxeles de arrastre por fotograma */ },
+    // Ancho máximo de la composición: en pantallas más anchas, textos y modelo se quedan dentro de 1920 px
+    anchoMax: 1920,
+    // Ondas de fondo: una cinta de puntos que ondula y se tuerce despacio detrás del modelo (muy tenue)
+    ondas: { columnas: 110, filas: 26, opacidad: 0.3, velocidad: 0.00022, polvo: 28 },
     // Tiempo que tarda la cámara en llegar al encuadre de la siguiente sección (milisegundos, aprox.)
     viaje: 700,
     // Secciones, en orden. cx, cy: punto del fotograma que queda en el centro (píxeles de 1348 × 1800);
@@ -115,7 +119,9 @@
 
   // ---------- Giro: automático, con arrastre e inercia ----------
   let angulo = CONFIG.giro.inicio, vel = 0, arrastrando = false, ultimoX = 0, ultimoT = 0, soltado = -1e9;
+  const pista = $("ps-pista");
   lienzo.addEventListener("pointerdown", (e) => {
+    if (pista) pista.classList.add("ps__pista--oculta");   // como en el visor publicado: tras el primer arrastre se oculta
     arrastrando = true; ultimoX = e.clientX; ultimoT = performance.now(); vel = 0;
     lienzo.setPointerCapture(e.pointerId); lienzo.classList.add("ps__lienzo--arrastrando");
   });
@@ -143,6 +149,7 @@
 
   function textos(i) {
     intro.classList.toggle("ps--visible", i === 0);
+    if (pista) pista.classList.toggle("ps--visible", i === 0);
     caps.forEach((el) => el.classList.toggle("ps--visible", +el.dataset.i === i));
     const lado = i > 0 ? S[i].lado : null;
     $("ps-velo-izq").classList.toggle("ps--visible", lado === "izq");
@@ -160,10 +167,11 @@
     const escMax = F.escalaAlta * F.ampliacionMax / dpr;
     const esc = Math.min(Hu / vh, W / (vh * 0.75), escMax);
     const ax = ancho() ? c.x : 0.5, ay = ancho() ? 0.5 : 0.42;
+    const caja = Math.min(W, CONFIG.anchoMax), px = (W - caja) / 2 + caja * ax;   // posición del modelo dentro de la caja
     // si el plano se abre (pantalla angosta o límite de zoom), lo que sobra se agrega hacia abajo
     const visible = Hu / esc, cercania = clamp((1500 - vh) / 700, 0, 1);
     const cy = c.cy + (c.cy - vh / 2 + visible * ay - c.cy) * cercania;
-    return { esc, ax, ox: W * ax - c.cx * esc, oy: arriba + Hu * ay - cy * esc };
+    return { esc, px, ox: px - c.cx * esc, oy: arriba + Hu * ay - cy * esc };
   }
 
   // ---------- Copias: los 120 fotogramas recortados y escalados al tamaño exacto de la pantalla ----------
@@ -235,13 +243,52 @@
     }
   }
 
+  // Ondas de fondo: una malla de puntos con forma de cinta que ondula y se tuerce en 3D (proyección en
+  // perspectiva); los puntos más lejanos se ven más pequeños y tenues. Más unas motas de polvo flotando.
+  const polvo = Array.from({ length: CONFIG.ondas.polvo }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.3 + Math.random() * 0.7, f: Math.random() * 6.28 }));
+  function ondas(t) {
+    const O = CONFIG.ondas, tt = reducido ? 0 : t * O.velocidad;
+    const cols = tactil ? Math.round(O.columnas * 0.6) : O.columnas, filas = tactil ? Math.round(O.filas * 0.6) : O.filas;
+    const ancho = H * 0.24, prof = H * 1.4;
+    ctx.save();
+    ctx.fillStyle = "rgb(225, 225, 235)";
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols, x0 = -W * 0.05 + u * W * 1.1;
+      // eje de la cinta: dos ondas superpuestas que avanzan en sentidos distintos
+      const yc = H * 0.56 + Math.sin(u * 6.9 + tt * 1.0) * H * 0.11 + Math.sin(u * 3.1 - tt * 0.6 + 1.2) * H * 0.06;
+      const giro = u * 5.2 + tt * 0.8;            // la cinta se tuerce a lo largo de su recorrido
+      const cg = Math.cos(giro), sg = Math.sin(giro);
+      const borde = Math.min(1, u * 6, (1 - u) * 6);   // se desvanece hacia los lados de la pantalla
+      for (let j = 0; j < filas; j++) {
+        const v = j / (filas - 1) - 0.5;
+        const dy = v * ancho * cg, dz = v * ancho * sg;
+        const p = prof / (prof + dz * 2.2);         // perspectiva
+        const y = H * 0.5 + (yc - H * 0.5 + dy) * p, x = W * 0.5 + (x0 - W * 0.5) * (0.92 + 0.08 * p);
+        const cerca = 0.5 - dz / ancho;             // 1 = adelante, 0 = atrás
+        const a = O.opacidad * borde * (0.25 + 0.75 * cerca) * (0.6 + 0.4 * Math.abs(cg));
+        if (a < 0.004) continue;
+        const r = (0.6 + 0.7 * cerca) * p;
+        ctx.globalAlpha = a;
+        ctx.fillRect(x - r / 2, y - r / 2, r, r);
+      }
+    }
+    // motas de polvo que flotan muy despacio
+    for (const m of polvo) {
+      const x = ((m.x + tt * 0.02 * m.v) % 1) * W, y = (m.y + Math.sin(tt * m.v + m.f) * 0.01) * H;
+      ctx.globalAlpha = O.opacidad * 0.5 * (0.5 + 0.5 * Math.sin(tt * 2 * m.v + m.f));
+      ctx.fillRect(x, y, 1.4, 1.4);
+    }
+    ctx.restore();
+  }
   function pintar(asentada) {
     const g = geometria(cam), esc = g.esc;
+    if (pista) pista.style.left = g.px + "px";   // centrado bajo el modelo
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#07070b"; ctx.fillRect(0, 0, W, H);
-    const gr = ctx.createRadialGradient(W * g.ax, H * 0.55, 0, W * g.ax, H * 0.55, Math.max(W, H) * 0.55);
+    const gr = ctx.createRadialGradient(g.px, H * 0.55, 0, g.px, H * 0.55, Math.max(Math.min(W, CONFIG.anchoMax), H) * 0.55);
     gr.addColorStop(0, "hsla(0, 0%, 75%, 0.20)"); gr.addColorStop(1, "hsla(0, 0%, 75%, 0)");   // brillo de fondo: gris al 75 % de luminosidad
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ondas(performance.now());
     const sx = g.ox + F.ancho / 2 * esc, sy = g.oy + F.suelo * F.alto * esc;
     ctx.save(); ctx.translate(sx, sy); ctx.scale(1, 0.16);
     const gs = ctx.createRadialGradient(0, 0, 0, 0, 0, 260 * esc);
