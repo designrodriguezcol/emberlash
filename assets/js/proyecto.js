@@ -74,7 +74,7 @@ window.PROYECTO = {
       id: "blocking",
       miniatura: "proceso/miniaturas/blocking-37.webp?v=2",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Blocking",
-      descripcion: "Primeras formas y proporciones del cuerpo.",
+      descripcion: "Las primeras formas: proporciones idealizadas y una silueta que ya seduce.",
       carpeta: "visores/blocking",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/blocking/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
       cantidad: 120,
@@ -92,7 +92,7 @@ window.PROYECTO = {
       id: "esculpido-fase-1",
       miniatura: "proceso/miniaturas/esculpido-fase-1-37.webp?v=3",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Esculpido · Fase 1",
-      descripcion: "Esculpido del cuerpo base: anatomía y volúmenes principales.",
+      descripcion: "El cuerpo: anatomía voluptuosa, firme y creíble.",
       carpeta: "visores/esculpido-fase-1",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/esculpido-fase-1/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
       cantidad: 120,
@@ -110,7 +110,7 @@ window.PROYECTO = {
       id: "esculpido-fase-2",
       miniatura: "proceso/miniaturas/esculpido-fase-2-37.webp?v=2",   // fotograma 74 de 120, de la cintura para arriba
       titulo: "Esculpido · Fase 2",
-      descripcion: "Esculpido final: cabello, arnés, hombreras y accesorios.",
+      descripcion: "El arnés, las hombreras y las manos de esqueleto ciñéndose a su piel.",
       carpeta: "visores/esculpido-fase-2",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/esculpido-fase-2/alta",   // los mismos 120 a 1798 × 2400: solo se descargan al hacer zoom
       cantidad: 120,
@@ -128,7 +128,7 @@ window.PROYECTO = {
       id: "render-final",
       miniatura: "proceso/miniaturas/render-final-37.webp",   // fotograma 37, de la cintura para arriba
       titulo: "Render final",
-      descripcion: "Personaje terminado con materiales y texturas.",
+      descripcion: "Emberlash terminada: piel, látex y cuero bajo la luz.",
       carpeta: "visores/render-final",   // 120 fotogramas de 1348 × 1800 para el giro
       alta: "visores/render-final/alta",   // los mismos 120 a 2696 × 3600: solo se descargan al hacer zoom
       cantidad: 120,
@@ -163,14 +163,18 @@ window.PROYECTO = {
     {
       titulo: "Blocking",
       estado: "listo",
-      descripcion: "Definición de las formas principales y las proporciones del cuerpo antes del detalle.",
+      descripcion: "Antes del detalle, la actitud. En el blocking se definieron las proporciones que la hacen inconfundible: el contraste entre una cintura mínima y unas caderas amplias, el volumen generoso del pecho y la curva marcada de los glúteos. Con formas simples se buscó que la silueta se leyera sensual y poderosa incluso de lejos y en sombra, porque si la figura no seduce en el blocking, ningún detalle lo arregla después.",
       imagenes: [],
       visor: "blocking"
     },
     {
       titulo: "Esculpido",
       estado: "listo",                   // "pendiente" | "en-progreso" | "listo"
-      descripcion: "El esculpido se trabajó en dos fases. Fase 1: cuerpo base, con la anatomía y los volúmenes principales. Fase 2: esculpido final, con el cabello, el arnés, las hombreras y los accesorios.",
+      descripcion: [   // un párrafo por línea
+        "El esculpido se trabajó en dos fases.",
+        "Fase 1, el cuerpo: aquí la anatomía idealizada tomó forma. El reto fue que esas proporciones exageradas siguieran siendo creíbles: senos con peso real, glúteos firmes que se sostienen solos, caderas que fluyen hacia los muslos y una musculatura sutil que recuerda que es una guerrera y no solo un cuerpo para mirar.",
+        "Fase 2, lo que la viste y lo que deja ver: cabello, arnés, hombreras y accesorios. Cada correa se esculpió para ceñirse a la piel y hundirse apenas en ella, marcando las curvas en lugar de cubrirlas. Las manos de esqueleto se fundieron sobre sus senos y las hombreras con púas le dieron el filo agresivo que equilibra tanta sensualidad."
+      ],
       imagenes: [],
       visores: ["esculpido-fase-1", "esculpido-fase-2"],
       comparar: true                     // persiana diagonal entre la fase 1 y la fase 2
@@ -182,7 +186,7 @@ window.PROYECTO = {
     {
       titulo: "Render final",
       estado: "listo",
-      descripcion: "Render en KeyShot publicado como visor 360° de 120 fotogramas, con zoom en alta resolución.",
+      descripcion: "El render, hecho en KeyShot, es donde todo cobra vida. El látex y el cuero brillan húmedos, el metal corta la luz y la piel conserva la suavidad que invita a recorrerla con la mirada. Se publicó como un visor 360° de 120 fotogramas con zoom en alta resolución, para que cada curva y cada detalle puedan observarse desde cualquier ángulo y tan de cerca como se quiera.",
       imagenes: [],
       visor: "render-final"
     }
