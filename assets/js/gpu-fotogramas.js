@@ -139,6 +139,16 @@ void main() {
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       if (gl.getError() !== gl.NO_ERROR) throw new Error("subida");
+      // calentamiento: cada fotograma se dibuja una vez en un rincón diminuto, para que la tarjeta gráfica
+      // termine de subirlos ahora (con la pantalla de carga) y no la primera vez que se miran
+      gl.viewport(0, lienzo.height - 4, 4, 4);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+      gl.uniform4f(U.fuente, 0, 0, 1, 1); gl.uniform2f(U.paso, 0, 0);
+      for (let c = 0; c < capas; c++) {
+        gl.uniform1f(U.capa, c); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (c % 24 === 23) await new Promise((r) => setTimeout(r, 0));
+      }
+      gl.readPixels(0, lienzo.height - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       Object.assign(j, { tex, w, h, capas, listo: true, uso: performance.now() });
     } catch (e) {
       console.warn("Fotogramas en la tarjeta gráfica no disponibles:", e);

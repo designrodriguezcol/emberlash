@@ -849,6 +849,18 @@ void main() {
         }
         requestAnimationFrame(cuadroGL);
       }
+      // Calentamiento (aún con la pantalla de carga): se dibuja cada fotograma de cada sección una vez, en un
+      // rincón diminuto. Muchos teléfonos terminan de subir una textura a la tarjeta gráfica recién la primera
+      // vez que se usa, y eso hacía que la primera visita a cada sección fuera a tirones.
+      gl.viewport(0, 0, 4, 4);
+      gl.uniform1f(U.solo, 0);
+      tx.forEach((t) => {
+        [0, 1, 2].forEach((u) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.tex); });
+        gl.uniform3fv(U.mA, [1, 0, 0]); gl.uniform3fv(U.mB, [1, 0, 0]); gl.uniform3fv(U.mF, [1, 0, 0]);
+        for (let c = 0; c < N; c++) { gl.uniform1f(U.capa, c); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+      });
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // espera a que termine
+      gl.viewport(0, 0, w, h);
       requestAnimationFrame(cuadroGL);
       listo = true;
     }
