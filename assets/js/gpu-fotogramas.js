@@ -29,10 +29,11 @@
   const fmt = opciones[0];
   if (!fmt) return;
 
-  // Cuántos juegos de 120 fotogramas caben a la vez en la memoria de video (los demás se preparan al acercarse)
-  const memoria = navigator.deviceMemory || 4;
-  // (en celular los cuatro visores pueden verse a la vez en la rejilla: con memoria suficiente caben todos)
-  const CUPO = tactil ? (memoria >= 8 ? 4 : 2) : (memoria >= 8 ? 4 : 2);
+  // Cuántos juegos de 120 fotogramas se mantienen a la vez en la memoria de video: los cuatro visores, todos
+  // preparados durante la pantalla de carga. (No se usa la memoria que informa el navegador: Brave y otros la
+  // reportan más baja a propósito, por privacidad, y eso dejaba dos visores sin precargar.) Si el sistema se
+  // queda sin memoria de video, todo vuelve a las imágenes de siempre.
+  const CUPO = 4;
   const TRANSCODIFICADOR = "assets/vendor/basis/basis_transcoder.js";
 
   // ---------- Programa: dibuja un rectángulo del fotograma con suavizado según cuánto se reduce ----------
