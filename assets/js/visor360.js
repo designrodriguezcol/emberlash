@@ -152,8 +152,23 @@
         const partes = (n) => [...Array(n === "escritorio" ? 10 : 5).keys()].map((k) => `${this.op.carpeta}/ktx2/${n}-${k}.ktx2`);
         this.gpu.registrar(this.op.carpeta, { escritorio: partes("escritorio"), movil: partes("movil") });
       }
+      // En celular con tarjeta gráfica, el visor se dibuja solo con sus fotogramas comprimidos: no descarga
+      // las imágenes ni prepara copias (eso era lo que seguía ocupando al teléfono después de la pantalla de
+      // carga). Si la tarjeta no puede con este visor, se cargan las imágenes de siempre.
+      this.soloGPU = !!(this.gpu && tactil);
+      if (!this.soloGPU) this.iniciarCarga();
+      this.constructorFin();
+    }
+
+    iniciarCarga() {
+      if (this.cargaIniciada) return;
+      this.cargaIniciada = true;
+      this.soloGPU = false;
       if (this.op.avif) soporteAvif.then((si) => { if (si) this.op.ext = "avif"; if (this.vivo) this.cargar(); });
       else this.cargar();
+    }
+
+    constructorFin() {
       this.eventos();
       this.ciclo = this.ciclo.bind(this);
       this.tPrevio = performance.now();
@@ -239,6 +254,7 @@
 
     // Avance de 0 a 1: mitad descarga/decodificación, mitad copias optimizadas
     progreso() {
+      if (this.soloGPU) return 1;   // su avance lo cuenta la descarga de las texturas (GPU_FOTOGRAMAS)
       const copias = this.copias ? this.copias.filter(Boolean).length : 0;
       const sinCopias = !window.createImageBitmap;
       return sinCopias ? this.cargadas / this.n : (this.cargadas / this.n) * 0.5 + (copias / this.n) * 0.5;
@@ -502,6 +518,13 @@
           this.gpu.asegurar(this.op.carpeta);
           const listo = this.gpu.listo(this.op.carpeta);
           if (listo !== this.gpuListo) { this.gpuListo = listo; this.sucio = true; }
+          if (this.soloGPU) {
+            if (listo) { this.raiz.classList.add("es-listo"); this.esperaGPU = 0; }
+            // si la tarjeta no la tiene lista tras un momento a la vista, se cargan las imágenes de siempre
+            else if (this.gpu.estado && this.gpu.estado().fallo) this.iniciarCarga();
+            else if (!this.esperaGPU) this.esperaGPU = t;
+            else if (t - this.esperaGPU > 4000) this.iniciarCarga();
+          }
         }
         const quieto = t - this.ultimaInteraccion > 3500;
         const arrastrando = this.raiz.classList.contains("arrastrando");
@@ -517,7 +540,7 @@
           this.vel *= Math.pow(0.94, dt / 16);
           this.fundir = true;
           this.sucio = true;
-        } else if (!arrastrando && this.autoActivo && quieto && this.cargadas === this.n && this.zoom <= 1.02) {   // con zoom no gira solo
+        } else if (!arrastrando && this.autoActivo && quieto && (this.cargadas === this.n || (this.soloGPU && this.gpuListo)) && this.zoom <= 1.02) {   // con zoom no gira solo
           this.pos += this.op.velocidadAuto * dt * (this.op.invertir ? 1 : -1);
           this.fundir = true;
           this.sucio = true;
@@ -582,8 +605,9 @@
       }
       this.barra.style.transform = `translateX(${(cerca / (n - 1)) * 900}%)`;
 
-      // Un fotograma se puede dibujar si está su original o su copia
-      const hay = (i) => !!(this.imgs[i] || (this.copias && this.copias[i]));
+      // Un fotograma se puede dibujar si está su original, su copia o la textura en la tarjeta gráfica
+      const enGPU = this.gpu && this.gpu.listo(this.op.carpeta);
+      const hay = (i) => enGPU || !!(this.imgs[i] || (this.copias && this.copias[i]));
       let j0 = i0;
       if (!hay(j0)) {
         // Mientras carga, mostrar el fotograma listo más cercano
