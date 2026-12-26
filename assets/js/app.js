@@ -138,7 +138,7 @@
 
   // Portada: visor principal con brasas
   const vPortada = porId[P.visorPortada] || visores[visores.length - 1];
-  if (vPortada) {
+  if (vPortada && document.getElementById("visor-principal")) {   // la portada por secciones la dibuja portada-scroll.js
     var visorPortada = new Visor360(document.getElementById("visor-principal"), Object.assign({}, vPortada, {
       brasas: true,
       maxEscala: 1,          // nunca más grande que el fotograma real
@@ -739,7 +739,7 @@
     const progreso = () => {
       const pImg = imagenes.length ? imagenes.filter((i) => i.complete).length / imagenes.length : 1;
       const pVid = videos.length ? videos.filter(videoListo).length / videos.length : 1;
-      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
+      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, window.PORTADA_SCROLL || null, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
       const pVisores = lista.length ? lista.reduce((a, v) => a + Math.min(1, v.progreso()), 0) / lista.length : 1;
       const pBase = (paginaCargada ? 0.5 : 0) + (fuentes ? 0.5 : 0);
       return pVisores * 0.8 + pImg * 0.1 + pVid * 0.05 + pBase * 0.05;

@@ -1,0 +1,110 @@
+/* ---------- Portada con scroll (render final) ---------- */
+/* La sección es alta (su largo se define en portada-scroll.js); adentro, un escenario fijo del
+   alto de la pantalla muestra el giro mientras se baja. */
+.ps { position: relative; height: 700vh; }
+.ps__fijo { position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate; }
+.ps__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+
+.ps__velo { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; }
+.ps__velo--izq { background: linear-gradient(90deg, rgba(7, 7, 11, 0.9) 0, rgba(7, 7, 11, 0.55) 28%, transparent 46%); }
+.ps__velo--der { background: linear-gradient(270deg, rgba(7, 7, 11, 0.9) 0, rgba(7, 7, 11, 0.55) 28%, transparent 46%); }
+
+/* Textos de la portada publicada, sobre el plano general */
+.ps .ps__intro {
+  position: absolute;
+  z-index: 2;
+  left: clamp(20px, 5vw, 72px);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: min(600px, 44vw);
+  margin: 0;
+  padding: 0;
+  will-change: opacity, transform;
+}
+
+/* Textos de cada zona: alternan a la izquierda y a la derecha */
+.ps__cap {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  max-width: min(400px, 34vw);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+.ps__cap--izq { left: clamp(20px, 5vw, 72px); }
+.ps__cap--der { right: clamp(20px, 5vw, 72px); text-align: right; }
+.ps__cap h2 {
+  margin: 0 0 12px;
+  font-size: clamp(32px, 3.6vw, 48px);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--texto);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+.ps__cap h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 16px; background: var(--acento); }
+.ps__cap--der h2::after { margin-left: auto; }
+.ps__cap p { margin: 0; color: var(--texto-suave); font-size: 17px; line-height: 1.55; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85); }
+
+.ps__nota {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--texto-suave);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Pantallas angostas o verticales: los textos van abajo, sobre un degradado */
+@media (max-width: 900px), (max-aspect-ratio: 11/10) {
+  .ps .ps__intro {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: none;
+    transform: none;
+    padding: 90px var(--pad) 36px;
+    background: linear-gradient(transparent, rgba(7, 7, 11, 0.92) 40%);
+  }
+  .ps__cap, .ps__cap--izq, .ps__cap--der {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: none;
+    text-align: left;
+    padding: 70px var(--pad) 48px;
+    background: linear-gradient(transparent, rgba(7, 7, 11, 0.92) 45%);
+  }
+  .ps__cap--der h2::after { margin-left: 0; }
+  .ps__cap h2 { font-size: 30px; margin-bottom: 8px; }
+  .ps__cap h2::after { margin-top: 10px; }
+  .ps__cap p { font-size: 16px; }
+  .ps__velo { display: none; }
+}
+
+/* ---------- Secciones: imanes de scroll, visibilidad de textos y arrastre ---------- */
+html.con-ps { scroll-snap-type: y proximity; }
+.ps__paso { position: absolute; left: 0; width: 1px; height: 100vh; scroll-snap-align: start; pointer-events: none; }
+.ps .ps__intro, .ps__cap, .ps__velo, .ps__nota { transition: opacity 0.5s ease, transform 0.5s ease; }
+.ps .ps__intro { opacity: 0; pointer-events: none; }
+.ps .ps__intro.ps--visible { opacity: 1; pointer-events: auto; }
+.ps__cap.ps--visible, .ps__velo.ps--visible { opacity: 1; }
+.ps__nota.ps--visible { opacity: 0.6; }
+.ps__cap--izq { transform: translate(-24px, -50%); }
+.ps__cap--der { transform: translate(24px, -50%); }
+.ps__cap.ps--visible { transform: translate(0, -50%); }
+.ps__lienzo { cursor: grab; touch-action: pan-y; }
+.ps__lienzo--arrastrando { cursor: grabbing; }
+@media (max-width: 900px), (max-aspect-ratio: 11/10) {
+  .ps__cap--izq, .ps__cap--der { transform: translateY(20px); }
+  .ps__cap.ps--visible { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { html.con-ps { scroll-snap-type: none; } }
