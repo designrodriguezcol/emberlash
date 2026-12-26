@@ -33,7 +33,7 @@
       // se quedan las imágenes fijas de arriba.
       ktx2: ["s0", "s1", "s2", "s3", "s4"].map((n) => "visores/render-final/movil/ktx2/" + n + ".ktx2"),
       transcodificador: "assets/vendor/basis/basis_transcoder.js",
-      fundido: 600   // ms de la transición entre secciones
+      fundido: 600
     },
     // Giro continuo: la misma velocidad del visor publicado (fotogramas por milisegundo: una vuelta ≈ 3,75 s)
     giro: { inicio: 70, velocidad: 0.032, sensibilidad: 3 /* píxeles de arrastre por fotograma */ },
@@ -575,10 +575,41 @@
       const vs = `#version 300 es
 in vec2 p; out vec2 uv;
 void main() { uv = vec2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
+      // Viaje de la cámara entre secciones, como en escritorio: cada textura es el encuadre de una sección;
+      // durante el viaje se calcula qué parte del modelo ve la cámara y se toma de la textura de destino, de la
+      // de origen o de la portada (la más abierta), con bordes suaves. El brillo gris del fondo se corrige para
+      // que coincida con el de la pantalla y no se noten las uniones.
       const fs = `#version 300 es
-precision mediump float; precision mediump sampler2DArray;
-uniform sampler2DArray a, b; uniform float ca, cb, m; in vec2 uv; out vec4 color;
-void main() { color = vec4(mix(texture(a, vec3(uv, ca)).rgb, texture(b, vec3(uv, cb)).rgb, m), 1.0); }`;
+precision highp float; precision mediump sampler2DArray;
+uniform sampler2DArray tA, tB, tF; uniform vec3 mA, mB, mF; uniform float capa, solo; in vec2 uv; out vec4 color;
+const vec3 BASE = vec3(7.0, 7.0, 11.0) / 255.0;
+const vec2 TAM = vec2(${w}.0, ${h}.0);
+vec3 brillo(vec2 q) {
+  float t = clamp(length((q - vec2(0.5, 0.55)) * TAM) / (max(TAM.x, TAM.y) * 0.55), 0.0, 1.0);
+  float a = 0.2 * (1.0 - t);
+  return BASE * (1.0 - a) + vec3(191.0 / 255.0) * a;
+}
+float dentro(vec2 q) {
+  vec2 e = smoothstep(vec2(0.0), vec2(0.035), q) * smoothstep(vec2(0.0), vec2(0.035), 1.0 - q);
+  return e.x * e.y;
+}
+vec3 tomar(sampler2DArray t, vec3 m, vec3 g, out float peso) {
+  vec2 q = uv * m.x + m.yz;
+  peso = dentro(q);
+  vec3 c = texture(t, vec3(clamp(q, 0.0, 1.0), capa)).rgb;
+  vec3 gi = brillo(q);
+  vec3 d = abs(c - gi);
+  float fondo = 1.0 - smoothstep(0.02, 0.10, max(d.r, max(d.g, d.b)));
+  return c + (g - gi) * fondo;
+}
+void main() {
+  if (solo > 0.5) { color = vec4(texture(tB, vec3(uv, capa)).rgb, 1.0); return; }
+  vec3 g = brillo(uv);
+  float pB, pA, pF;
+  vec3 cB = tomar(tB, mB, g, pB), cA = tomar(tA, mA, g, pA), cF = tomar(tF, mF, g, pF);
+  float wB = pB, wA = pA * (1.0 - wB), wF = pF * (1.0 - wA - wB);
+  color = vec4(cB * wB + cA * wA + cF * wF + g * max(0.0, 1.0 - wA - wB - wF), 1.0);
+}`;
       const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const pr = gl.createProgram();
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
@@ -587,8 +618,19 @@ void main() { color = vec4(mix(texture(a, vec3(uv, ca)).rgb, texture(b, vec3(uv,
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      const U = { a: gl.getUniformLocation(pr, "a"), b: gl.getUniformLocation(pr, "b"), ca: gl.getUniformLocation(pr, "ca"), cb: gl.getUniformLocation(pr, "cb"), m: gl.getUniformLocation(pr, "m") };
-      gl.uniform1i(U.a, 0); gl.uniform1i(U.b, 1);
+      const U = {}; ["tA", "tB", "tF", "mA", "mB", "mF", "capa", "solo"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+      gl.uniform1i(U.tA, 0); gl.uniform1i(U.tB, 1); gl.uniform1i(U.tF, 2);
+      // geometría con la que se hornearon las texturas (pantalla de referencia de 393×873 px)
+      const W0 = 393, H0 = 873, A0 = 73;
+      const geo = (cx, cy, lv) => {
+        const vh = Math.exp(lv), Hu = H0 - A0, esc = Math.min(Hu / vh, W0 / (vh * 0.75), 2 * 1.25 / 2.75);
+        const ay = 0.42, visible = Hu / esc, cer = clamp((1500 - vh) / 700, 0, 1);
+        const cyy = cy + (cy - vh / 2 + visible * ay - cy) * cer;
+        return { esc, ox: W0 * 0.5 - cx * esc, oy: A0 + Hu * ay - cyy * esc };
+      };
+      const geoSec = S.map((q) => geo(q.cx, q.cy, Math.log(q.vh)));
+      // relación entre la pantalla con la cámara actual y la textura de una sección: uv_i = uv·k + (bx, by)
+      const mapa = (g, i) => { const t = geoSec[i], k = t.esc / g.esc; return [k, (t.ox - g.ox * k) / W0, (t.oy - g.oy * k) / H0]; };
       gl.viewport(0, 0, w, h);
 
       // aparece sobre las imágenes fijas y las reemplaza
@@ -611,14 +653,15 @@ void main() { color = vec4(mix(texture(a, vec3(uv, ca)).rgb, texture(b, vec3(uv,
       const soltarGL = () => { if (arrastrando) { arrastrando = false; soltado = performance.now(); } };
       cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
 
-      let anterior = seccionActual(), actualSec = anterior, desde = -1e9, dibujado = "", antesG = performance.now();
+      let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
+      const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh) };
       function cuadroGL(ahora) {
         const dt = Math.min(64, ahora - antesG); antesG = ahora;
         medirRefresco(dt);
         const r = seccion.getBoundingClientRect();
         if (r.bottom > 0 && r.top < innerHeight) {
           const k = seccionActual();
-          if (k !== actualSec) { anterior = actualSec; actualSec = k; desde = ahora; paso = k; }
+          if (k !== actualSec) { anterior = actualSec; actualSec = k; paso = k; }
           // giro automático sincronizado con la pantalla (como en escritorio) + arrastre con inercia
           if (!arrastrando) {
             vel *= Math.pow(0.95, dt / 16); angulo += vel * dt;
@@ -627,13 +670,22 @@ void main() { color = vec4(mix(texture(a, vec3(uv, ca)).rgb, texture(b, vec3(uv,
             while (acumulado >= 1) { angulo += 1; acumulado -= 1; }
           }
           actual = idx(angulo);
-          const m = reducido ? 1 : clamp((ahora - desde) / C.fundido, 0, 1);
-          const estado = actual + "|" + actualSec + "|" + anterior + "|" + m.toFixed(3);
+          // la cámara viaja hacia la sección actual con la misma suavidad que en escritorio
+          const s = S[actualSec], kc = reducido ? 1 : 1 - Math.exp(-dt / (CONFIG.viaje / 4));
+          camGL.cx += (s.cx - camGL.cx) * kc; camGL.cy += (s.cy - camGL.cy) * kc; camGL.lv += (Math.log(s.vh) - camGL.lv) * kc;
+          const quieta = Math.abs(s.cx - camGL.cx) < 0.3 && Math.abs(s.cy - camGL.cy) < 0.3 && Math.abs(Math.log(s.vh) - camGL.lv) < 0.002;
+          if (quieta) Object.assign(camGL, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh) });
+          const estado = quieta ? actual + "|" + actualSec : actual + "|" + camGL.cx + "|" + camGL.cy + "|" + camGL.lv;
           if (estado !== dibujado) {   // solo se dibuja si cambió algo
             dibujado = estado;
-            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[anterior].tex);
             gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[actualSec].tex);
-            gl.uniform1f(U.ca, actual); gl.uniform1f(U.cb, actual); gl.uniform1f(U.m, m * m * (3 - 2 * m));
+            gl.uniform1f(U.capa, actual); gl.uniform1f(U.solo, quieta ? 1 : 0);
+            if (!quieta) {
+              const g = geo(camGL.cx, camGL.cy, camGL.lv);
+              gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[anterior].tex);
+              gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tx[0].tex);
+              gl.uniform3fv(U.mA, mapa(g, anterior)); gl.uniform3fv(U.mB, mapa(g, actualSec)); gl.uniform3fv(U.mF, mapa(g, 0));
+            }
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           }
         }
