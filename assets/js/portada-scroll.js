@@ -375,8 +375,22 @@
     }
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(capaFondo, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  // Calentamiento: el primer dibujo desde la tarjeta gráfica reserva su lienzo y prepara el programa; se
+  // hace una vez, en reposo y fuera de pantalla, para que el primer viaje no pierda ese cuadro
+  let calentado = "";
+  function calentar() {
+    const clave = W + "x" + H + "x" + dpr;
+    if (!GPU || calentado === clave || !GPU.listo("visores/render-final")) return;
+    calentado = clave;
+    const c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    GPU.pintar(x, "visores/render-final", 0, { x: 0, y: 0, w: 1, h: 1 }, { x: 0, y: 0, w: W, h: H }, { x: 0, y: 0, w: W, h: H }, dpr);
+    x.drawImage(lienzo, 0, 0, 1, 1, 0, 0, 1, 1);   // y también la copia del lienzo principal
+  }
+
   function pintar(asentada) {
     if (GPU) GPU.asegurar("visores/render-final");
+    if (asentada) calentar();
     const g = geometria(cam), esc = g.esc;
     if (pista) pista.style.left = g.px + "px";   // centrado bajo el modelo
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
