@@ -85,7 +85,7 @@
   const viaje = { clave: "", bmps: new Array(N), listos: 0, cola: [], escala: 1 };
   const tactil = matchMedia("(pointer: coarse)").matches;
   const idx = (f) => ((Math.round(f) % N) + N) % N;
-  let cargados = 0, actual = 0, fotosListas = 0, progresoGL = null;
+  let cargados = 0, actual = 0, fotosListas = 0, progresoGL = null, glActivo = false;
   // En escritorio, el viaje de la cámara usa los fotogramas del render final en la tarjeta gráfica (los mismos
   // del visor del render final: se comparten)
   const GPU = !tactil && window.GPU_FOTOGRAMAS && window.GPU_FOTOGRAMAS.disponible ? window.GPU_FOTOGRAMAS : null;
@@ -775,7 +775,10 @@ void main() {
       requestAnimationFrame(() => cv.classList.add("ps--visible"));
       // las imágenes fijas quedan detrás, ocultas: si el sistema le quita la memoria de video a la página,
       // se retira el giro y vuelven a verse
-      cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); perdido = true; cv.remove(); });
+      cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); perdido = true; cv.remove(); glActivo = false; seccion.querySelectorAll(".ps__foto").forEach((im) => (im.style.display = "")); });
+      // con el giro a la vista, las imágenes fijas de abajo se apagan: así el teléfono no las sigue
+      // componiendo (ni animando sus transiciones) en cada cambio de sección
+      setTimeout(() => { if (!perdido) { glActivo = true; seccion.querySelectorAll(".ps__foto").forEach((im) => (im.style.display = "none")); } }, 900);
       if (pista) pista.style.display = "";
 
       // Arrastre para girar (con inercia al soltar). En celular el dedo también se usa para bajar, así que:
@@ -811,6 +814,7 @@ void main() {
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
       const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh) };
+      const viajeGL = { desde: Object.assign({}, camGL), inicio: -1e9 };
       let perdido = false;
       function cuadroGL(ahora) {
         if (perdido) return;
@@ -818,8 +822,13 @@ void main() {
         medirRefresco(dt);
         const r = seccion.getBoundingClientRect();
         if (r.bottom > 0 && r.top < innerHeight) {
-          const k = seccionActual();
-          if (k !== actualSec) { anterior = actualSec; actualSec = k; paso = k; }
+          // la sección pedida cuenta desde que se desliza, sin esperar a que la página termine de moverse
+          const k = ahora < destinoHasta && destinoPaso >= 0 ? destinoPaso : seccionActual();
+          if (k !== actualSec) {
+            anterior = actualSec; actualSec = k; paso = k;
+            viajeGL.desde = Object.assign({}, camGL); viajeGL.inicio = ahora;
+            textos(k);
+          }
           // giro automático sincronizado con la pantalla (como en escritorio) + arrastre con inercia
           if (!arrastrando) {
             vel *= Math.pow(0.95, dt / 16); angulo += vel * dt;
@@ -829,9 +838,11 @@ void main() {
           }
           actual = idx(angulo);
           // la cámara viaja hacia la sección actual con la misma suavidad que en escritorio
-          const s = S[actualSec], kc = reducido ? 1 : 1 - Math.exp(-dt / (CONFIG.viaje / 4));
-          camGL.cx += (s.cx - camGL.cx) * kc; camGL.cy += (s.cy - camGL.cy) * kc; camGL.lv += (Math.log(s.vh) - camGL.lv) * kc;
-          const quieta = Math.abs(s.cx - camGL.cx) < 0.3 && Math.abs(s.cy - camGL.cy) < 0.3 && Math.abs(Math.log(s.vh) - camGL.lv) < 0.002;
+          // (curva de aceleración y frenado de duración fija, como en escritorio)
+          const s = S[actualSec], d0 = viajeGL.desde;
+          const tv = reducido ? 1 : clamp((ahora - viajeGL.inicio) / CONFIG.viaje, 0, 1), e = curvaViaje(tv);
+          camGL.cx = d0.cx + (s.cx - d0.cx) * e; camGL.cy = d0.cy + (s.cy - d0.cy) * e; camGL.lv = d0.lv + (Math.log(s.vh) - d0.lv) * e;
+          const quieta = tv >= 1;
           if (quieta) Object.assign(camGL, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh) });
           const estado = quieta ? actual + "|" + actualSec : actual + "|" + camGL.cx + "|" + camGL.cy + "|" + camGL.lv;
           if (estado !== dibujado) {   // solo se dibuja si cambió algo
@@ -888,6 +899,7 @@ void main() {
     });
     let mostrada = -1;
     const actualizar = () => {
+      if (glActivo) return;   // con el giro en la tarjeta gráfica, los textos los cambia su propio ciclo
       const k = seccionActual();
       if (k === mostrada) return;
       mostrada = k; paso = k;
