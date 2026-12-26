@@ -152,10 +152,11 @@
         const partes = (n) => [...Array(n === "escritorio" ? 10 : 5).keys()].map((k) => `${this.op.carpeta}/ktx2/${n}-${k}.ktx2`);
         this.gpu.registrar(this.op.carpeta, { escritorio: partes("escritorio"), movil: partes("movil") });
       }
-      // En celular con tarjeta gráfica, el visor se dibuja solo con sus fotogramas comprimidos: no descarga
-      // las imágenes ni prepara copias (eso era lo que seguía ocupando al teléfono después de la pantalla de
-      // carga). Si la tarjeta no puede con este visor, se cargan las imágenes de siempre.
-      this.soloGPU = !!(this.gpu && tactil);
+      // Con tarjeta gráfica (celular y escritorio), el visor se dibuja con sus fotogramas comprimidos: no
+      // descarga las imágenes ni prepara copias. El zoom sigue igual: al acercarse se usa la textura y, cuando
+      // se detiene, la versión en alta del ángulo. Si la tarjeta no puede con este visor, se cargan las
+      // imágenes de siempre.
+      this.soloGPU = !!this.gpu;
       if (!this.soloGPU) this.iniciarCarga();
       this.constructorFin();
     }
@@ -639,7 +640,7 @@
       const conGPU = (i) => gpu && this.gpu.pintar(ctx, this.op.carpeta, i, fuenteGPU, { x, y, w: dw, h: dh }, visible, (this.dpr || 1) * z);
       const pintar = (i) => {
         const copia = this.copias && this.copias[i];
-        if (copia && z < 1.02 && !(tactil && gpu)) return ctx.drawImage(copia, x, y, dw, dh);
+        if (copia && z < 1.02 && !gpu) return ctx.drawImage(copia, x, y, dw, dh);
         const alta = z >= 1.02 && this.op.alta && altaLista(this.rutaAlta(i));
         if (!alta && conGPU(i)) return;
         const fuente = alta || this.imgs[i];

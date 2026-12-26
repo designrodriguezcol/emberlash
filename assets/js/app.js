@@ -721,10 +721,10 @@
   // ---------- Pantalla de carga: espera a que la página esté lista ----------
   const carga = document.getElementById("carga");
   if (carga) {
-    // en celular con tarjeta gráfica, la pantalla completa se dibuja con las mismas texturas ya cargadas:
-    // no hace falta precargarla (eso descargaba y procesaba todas las imágenes otra vez)
-    const gpuCelular = tactil && window.GPU_FOTOGRAMAS && window.GPU_FOTOGRAMAS.disponible;
-    const completas = gpuCelular ? [] : precargarCompletas();
+    // con tarjeta gráfica, la pantalla completa se dibuja con las mismas texturas ya cargadas: no hace falta
+    // precargarla (eso descargaba y procesaba todas las imágenes otra vez)
+    const conGPU = window.GPU_FOTOGRAMAS && window.GPU_FOTOGRAMAS.disponible;
+    const completas = conGPU ? [] : precargarCompletas();
     const inicio = performance.now();
     const MINIMO = 1600;   // tiempo mínimo para que se vea la animación
     let MAXIMO = 60000;    // nunca esperar más de esto (en celular la portada pesa más: se amplía abajo)
