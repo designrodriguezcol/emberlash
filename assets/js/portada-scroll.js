@@ -776,6 +776,15 @@ void main() {
 
       // aparece sobre las imágenes fijas y las reemplaza
       lienzo.before(cv);
+      // En tabletas (y celulares) en horizontal, la imagen vertical no se estira a todo el ancho: va como un
+      // panel de la altura de la pantalla, del lado donde escritorio pone al modelo, y se desplaza con cada
+      // sección. Con la pantalla vertical sigue ocupando todo, como en el celular.
+      const panel = () => {
+        const horizontal = fijo.clientWidth > fijo.clientHeight * 1.1;
+        seccion.classList.toggle("ps--panel", horizontal);
+        seccion.style.setProperty("--panel-x", Math.round(S[actualSec].x * fijo.clientWidth) + "px");
+      };
+      addEventListener("resize", panel);
       requestAnimationFrame(() => cv.classList.add("ps--visible"));
       // las imágenes fijas quedan detrás, ocultas: si el sistema le quita la memoria de video a la página,
       // se retira el giro y vuelven a verse
@@ -817,6 +826,7 @@ void main() {
       cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
+      panel();
       const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh), amp: AMP[actualSec] };
       const viajeGL = { desde: Object.assign({}, camGL), inicio: -1e9 };
       let perdido = false;
@@ -832,6 +842,7 @@ void main() {
             anterior = actualSec; actualSec = k; paso = k;
             viajeGL.desde = Object.assign({}, camGL); viajeGL.inicio = ahora;
             textos(k);
+            panel();
           }
           // giro automático sincronizado con la pantalla (como en escritorio) + arrastre con inercia
           if (!arrastrando) {
