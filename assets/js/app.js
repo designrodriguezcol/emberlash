@@ -741,7 +741,8 @@
       const pVid = videos.length ? videos.filter(videoListo).length / videos.length : 1;
       const PS = window.PORTADA_SCROLL || null;
       const pesada = PS && PS.pesada;   // celular: la descarga del giro de la portada es casi todo el peso
-      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, pesada ? null : PS, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
+      const GPUF = window.GPU_FOTOGRAMAS && window.GPU_FOTOGRAMAS.disponible ? window.GPU_FOTOGRAMAS : null;   // texturas KTX2 de los visores
+      const lista = [typeof visorPortada !== "undefined" ? visorPortada : null, pesada ? null : PS, GPUF, ...todosLosVisores, ...completas.map((c) => c.visor)].filter(Boolean);
       let pVisores = lista.length ? lista.reduce((a, v) => a + Math.min(1, v.progreso()), 0) / lista.length : 1;
       if (pesada) { MAXIMO = 240000; pVisores = pVisores * 0.15 + Math.min(1, PS.progreso()) * 0.85; }
       const pBase = (paginaCargada ? 0.5 : 0) + (fuentes ? 0.5 : 0);

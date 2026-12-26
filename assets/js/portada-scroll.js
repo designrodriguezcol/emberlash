@@ -84,13 +84,20 @@
   const tactil = matchMedia("(pointer: coarse)").matches;
   const idx = (f) => ((Math.round(f) % N) + N) % N;
   let cargados = 0, actual = 0, fotosListas = 0, progresoGL = null;
+  // En escritorio, el viaje de la cámara usa los fotogramas del render final en la tarjeta gráfica (los mismos
+  // del visor del render final: se comparten)
+  const GPU = !tactil && window.GPU_FOTOGRAMAS && window.GPU_FOTOGRAMAS.disponible ? window.GPU_FOTOGRAMAS : null;
+  if (GPU) {
+    const partes = (n) => [...Array(n === "escritorio" ? 10 : 5).keys()].map((k) => `visores/render-final/ktx2/${n}-${k}.ktx2`);
+    GPU.registrar("visores/render-final", { escritorio: partes("escritorio"), movil: partes("movil") });
+  }
   // La pantalla de carga (app.js) espera: los fotogramas normales, los de alta (comprimidos) y las copias
   // de la portada y la primera sección ya preparadas
   let altaListas = 0;
   window.PORTADA_SCROLL = { fotograma: () => actual, listos: () => (juegos.get(paso) || { listos: 0 }).listos, progreso: () => {
     // en celular basta con la portada y el viaje; la primera sección se prepara apenas se entra
     const secs = tactil ? [0] : [0, 1];
-    const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + viaje.listos / N) / (secs.length + 1);
+    const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + (GPU ? 1 : viaje.listos / N)) / (secs.length + 1);
     if (tactil) return progresoGL ? progresoGL() : fotosListas / S.length;
     return (cargados / N) * 0.3 + (altaListas / N) * 0.3 + c * 0.4;
   } };
@@ -245,7 +252,8 @@
         viaje.cola = []; for (let d = 0; d < N; d++) viaje.cola.push(idx(angulo + d));
       }
       // va después de la sección actual y antes de las vecinas
-      if (lista[0].cola.length === 0 && viaje.cola.length) lista.splice(1, 0, viaje);
+      // (con la tarjeta gráfica no hace falta: el viaje usa sus fotogramas)
+      if (lista[0].cola.length === 0 && viaje.cola.length && !GPU) lista.splice(1, 0, viaje);
     }
     while (enCurso < (tactil ? 2 : 3)) {   // en celular, menos decodificaciones a la vez
       const j = lista.find((x) => x.cola.length);
@@ -328,6 +336,7 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(capaFondo, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function pintar(asentada) {
+    if (GPU) GPU.asegurar("visores/render-final");
     const g = geometria(cam), esc = g.esc;
     if (pista) pista.style.left = g.px + "px";   // centrado bajo el modelo
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -345,7 +354,10 @@
       ctx.drawImage(copia, g.ox + r.x * esc, g.oy + r.y * esc, r.w * esc, r.h * esc);
       return;
     }
-    // mientras la cámara viaja: la copia liviana del viaje (o, si no está, el fotograma normal)
+    // mientras la cámara viaja: los fotogramas del render final en la tarjeta gráfica (nítidos, sin trabajo
+    // del procesador); si no están, la copia liviana del viaje o el fotograma normal
+    if (GPU && GPU.pintar(ctx, "visores/render-final", actual, { x: 0, y: 0, w: 1, h: 1 },
+      { x: g.ox, y: g.oy, w: F.ancho * esc, h: F.alto * esc }, { x: 0, y: 0, w: W, h: H }, dpr)) return;
     const liviana = viaje.bmps[actual];
     ctx.imageSmoothingQuality = liviana ? "medium" : "high";   // en movimiento no se nota y aliviana el dibujo
     if (liviana) { ctx.drawImage(liviana, g.ox, g.oy, F.ancho * esc, F.alto * esc); return; }
@@ -636,7 +648,9 @@ void main() {
       // aparece sobre las imágenes fijas y las reemplaza
       lienzo.before(cv);
       requestAnimationFrame(() => cv.classList.add("ps--visible"));
-      setTimeout(() => seccion.querySelectorAll(".ps__foto").forEach((im) => im.remove()), 900);
+      // las imágenes fijas quedan detrás, ocultas: si el sistema le quita la memoria de video a la página,
+      // se retira el giro y vuelven a verse
+      cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); perdido = true; cv.remove(); });
       if (pista) pista.style.display = "";
 
       // Arrastre para girar (con inercia al soltar). En celular el dedo también se usa para bajar, así que:
@@ -672,7 +686,9 @@ void main() {
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
       const camGL = { cx: S[actualSec].cx, cy: S[actualSec].cy, lv: Math.log(S[actualSec].vh) };
+      let perdido = false;
       function cuadroGL(ahora) {
+        if (perdido) return;
         const dt = Math.min(64, ahora - antesG); antesG = ahora;
         medirRefresco(dt);
         const r = seccion.getBoundingClientRect();

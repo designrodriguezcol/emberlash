@@ -145,6 +145,13 @@
       this.autoActivo = this.op.autoRotar && !reducido;
       this.ultimaInteraccion = 0;
       this.construir();
+      // Fotogramas en la tarjeta gráfica (KTX2): reemplazan a las copias livianas al arrastrar con zoom y en celular
+      // (las vistas de precarga, invisibles, no la usan: solo preparan sus copias)
+      this.gpu = window.GPU_FOTOGRAMAS && window.GPU_FOTOGRAMAS.disponible && this.op.ktx2 && !raiz.closest(".modal--precarga") ? window.GPU_FOTOGRAMAS : null;
+      if (this.gpu) {
+        const partes = (n) => [...Array(n === "escritorio" ? 10 : 5).keys()].map((k) => `${this.op.carpeta}/ktx2/${n}-${k}.ktx2`);
+        this.gpu.registrar(this.op.carpeta, { escritorio: partes("escritorio"), movil: partes("movil") });
+      }
       if (this.op.avif) soporteAvif.then((si) => { if (si) this.op.ext = "avif"; if (this.vivo) this.cargar(); });
       else this.cargar();
       this.eventos();
@@ -491,6 +498,11 @@
       this.tPrevio = t;
 
       if (this.visible !== false && !document.body.classList.contains("cargando")) {
+        if (this.gpu) {
+          this.gpu.asegurar(this.op.carpeta);
+          const listo = this.gpu.listo(this.op.carpeta);
+          if (listo !== this.gpuListo) { this.gpuListo = listo; this.sucio = true; }
+        }
         const quieto = t - this.ultimaInteraccion > 3500;
         const arrastrando = this.raiz.classList.contains("arrastrando");
 
@@ -595,10 +607,18 @@
 
       // Sin zoom se usan las copias reducidas (rápidas); con zoom, la versión en alta resolución
       // si ya llegó, si no el original y, si se soltó (pantallas táctiles), la copia
+      // Con los fotogramas en la tarjeta gráfica: se usan con zoom (mientras llega la versión en alta de ese
+      // ángulo) y, en celular, siempre en lugar de las copias reducidas
+      const gpu = this.gpu && this.gpu.listo(this.op.carpeta);
+      const visible = { x: fx - fx / z, y: fy - fy / z, w: w / z, h: h / z };
+      const fuenteGPU = { x: rc.x / this.op.ancho, y: rc.y / this.op.alto, w: rc.ancho / this.op.ancho, h: rc.alto / this.op.alto };
+      const conGPU = (i) => gpu && this.gpu.pintar(ctx, this.op.carpeta, i, fuenteGPU, { x, y, w: dw, h: dh }, visible, (this.dpr || 1) * z);
       const pintar = (i) => {
         const copia = this.copias && this.copias[i];
-        if (copia && z < 1.02) return ctx.drawImage(copia, x, y, dw, dh);
-        const fuente = (z >= 1.02 && this.op.alta && altaLista(this.rutaAlta(i))) || this.imgs[i];
+        if (copia && z < 1.02 && !(tactil && gpu)) return ctx.drawImage(copia, x, y, dw, dh);
+        const alta = z >= 1.02 && this.op.alta && altaLista(this.rutaAlta(i));
+        if (!alta && conGPU(i)) return;
+        const fuente = alta || this.imgs[i];
         if (!fuente) return copia && ctx.drawImage(copia, x, y, dw, dh);
         const f = (fuente.naturalWidth || this.op.ancho) / this.op.ancho;   // el recorte está en píxeles del fotograma normal
         ctx.drawImage(fuente, rc.x * f, rc.y * f, rc.ancho * f, rc.alto * f, x, y, dw, dh);

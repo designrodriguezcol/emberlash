@@ -81,6 +81,7 @@ window.PROYECTO = {
       inicio: 60,
       ext: "webp",
       avif: true,
+      ktx2: true,   // también en la tarjeta gráfica (visores/<carpeta>/ktx2)
       ancho: 1348,
       alto: 1800,
       velocidadAuto: 0.032,   // con 120 fotogramas, la misma vuelta de ≈ 3,75 s
@@ -98,6 +99,7 @@ window.PROYECTO = {
       inicio: 60,
       ext: "webp",
       avif: true,
+      ktx2: true,   // también en la tarjeta gráfica (visores/<carpeta>/ktx2)
       ancho: 1348,
       alto: 1800,
       velocidadAuto: 0.032,   // con 120 fotogramas, la misma vuelta de ≈ 3,75 s
@@ -115,6 +117,7 @@ window.PROYECTO = {
       inicio: 60,
       ext: "webp",
       avif: true,
+      ktx2: true,   // también en la tarjeta gráfica (visores/<carpeta>/ktx2)
       ancho: 1348,
       alto: 1800,
       velocidadAuto: 0.032,   // con 120 fotogramas, la misma vuelta de ≈ 3,75 s
@@ -132,6 +135,7 @@ window.PROYECTO = {
       inicio: 60,
       ext: "webp",
       avif: true,   // también están en .avif (más livianos); se usan donde el navegador los abre
+      ktx2: true,   // también en la tarjeta gráfica (visores/<carpeta>/ktx2)
       ancho: 1348,
       alto: 1800,
       velocidadAuto: 0.032,   // fotogramas por milisegundo: con 120 fotogramas, la misma vuelta de ≈ 3,75 s
