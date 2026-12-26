@@ -413,6 +413,56 @@
     irA(destino);
     return true;
   };
+  // En celular, lo mismo con el dedo: un deslizamiento vertical dentro de la portada lleva a la sección
+  // siguiente o anterior (en vez de desplazar libremente). Arriba de la primera sección y después de la
+  // última, la página se mueve como siempre. Los gestos horizontales siguen siendo para girar el modelo.
+  if (tactil) {
+    let t0 = null, captado = false, hecho = false;
+    // el final de la portada está en pantalla, pero no ocupa toda la pantalla (entre la portada y la página)
+    // (o se acaba de pasar: hasta un tercio de pantalla más abajo)
+    const finVisible = () => { const r = seccion.getBoundingClientRect(); return r.bottom > -H * 0.35 && r.bottom < H - 1; };
+    // si un deslizamiento libre (con impulso) se detiene a medio camino, con más de media pantalla de portada,
+    // se completa hasta la última sección
+    let quieto = 0;
+    addEventListener("scroll", () => {
+      clearTimeout(quieto);
+      quieto = setTimeout(() => {
+        if (t0 || performance.now() < bloqueo) return;
+        const r = seccion.getBoundingClientRect();
+        if (r.bottom > H * 0.5 && r.bottom < H - 1) { dirUltima = -1; irA(S.length - 1); }
+      }, 180);
+    }, { passive: true });
+    addEventListener("touchstart", (e) => {
+      captado = hecho = false; t0 = null;
+      if (e.touches.length !== 1 || !(enPortada() || finVisible()) || document.body.classList.contains("cargando")) return;
+      if (e.target.closest && e.target.closest(".modal, .ventana, [role=dialog], .aviso-edad")) return;
+      t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+    addEventListener("touchmove", (e) => {
+      if (!t0) return;
+      const dx = e.touches[0].clientX - t0.x, dy = e.touches[0].clientY - t0.y;
+      if (!captado) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(dx) > Math.abs(dy)) { t0 = null; return; }        // horizontal: es para girar
+        const dir = dy < 0 ? 1 : -1;
+        if (!enPortada()) {                                              // viniendo desde abajo, con el final de la portada a la vista
+          if (dir > 0) { t0 = null; return; }                            //   hacia abajo: la página normal
+          captado = "regreso";
+        } else if (seccionActual() + dir < 0) { t0 = null; return; }   // arriba de todo: la página normal
+        else captado = true;
+      }
+      e.preventDefault();
+      if (!hecho && Math.abs(dy) > 28) {
+        hecho = true;
+        if (captado === "regreso") { dirUltima = -1; irA(S.length - 1); }   // vuelve a la última sección
+        else pasoPortada(dy < 0 ? 1 : -1, e);
+      }
+    }, { passive: false });
+    const soltar = () => { t0 = null; };
+    addEventListener("touchend", soltar, { passive: true });
+    addEventListener("touchcancel", soltar, { passive: true });
+  }
+
   // ¿la rueda le pertenece a otra cosa? (un panel con su propio scroll, una ventana abierta, el aviso)
   const ruedaAjena = (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return true;
