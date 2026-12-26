@@ -242,7 +242,37 @@
   }
   function soltarJuego(sec) { const j = juegos.get(sec); if (!j) return; j.bmps.forEach((b) => b && b.close && b.close()); juegos.delete(sec); }
   // decide qué juegos deben existir y avanza su preparación (primero la sección actual)
+  // Las copias que salen de las imágenes en alta (las secciones con zoom) se preparan en hilos aparte
+  // (Web Workers): decodificar una imagen de 2696×3600 y reducirla toma ~90 ms, y hecho en la página le
+  // quitaba cuadros al giro justo después de cambiar de sección.
+  const obreros = (() => {
+    if (tactil || typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return null;
+    try {
+      const codigo = `onmessage = async (e) => {
+        const { id, blob, x, y, w, h, ancho, alto } = e.data;
+        try {
+          const bmp = await createImageBitmap(blob, x, y, w, h, { resizeWidth: ancho, resizeHeight: alto, resizeQuality: "high" });
+          postMessage({ id, bmp }, [bmp]);
+        } catch (err) { postMessage({ id, error: String(err) }); }
+      };`;
+      const url = URL.createObjectURL(new Blob([codigo], { type: "text/javascript" }));
+      const lista = [new Worker(url), new Worker(url)];
+      const pendientes = new Map(); let siguiente = 0, turno = 0;
+      lista.forEach((w) => (w.onmessage = (e) => {
+        const p = pendientes.get(e.data.id); if (!p) return;
+        pendientes.delete(e.data.id);
+        e.data.bmp ? p.ok(e.data.bmp) : p.mal(new Error(e.data.error));
+      }));
+      return (blob, x, y, w, h, ancho, alto) => new Promise((ok, mal) => {
+        const id = siguiente++; pendientes.set(id, { ok, mal });
+        lista[turno++ % lista.length].postMessage({ id, blob, x, y, w, h, ancho, alto });
+      });
+    } catch (e) { return null; }
+  })();
+
   function prepararCopias(sec) {
+    // mientras la cámara viaja no se empieza ninguna copia nueva: todo el equipo queda para el viaje
+    if (!tactil && !camQuieta && !document.body.classList.contains("cargando")) return;
     // en computador: la portada siempre lista, más la actual y sus vecinas; en celular solo la actual y la
     // siguiente en la dirección del scroll, para cuidar la memoria del teléfono
     const quiero = [sec];
@@ -280,7 +310,9 @@
       }
       const i = j.cola.shift(), f = j.alta ? F.escalaAlta : 1, r = j.rect; enCurso++;
       const fuente = j.alta ? pedirAlta(i) : Promise.resolve(listo[i] ? normal[i] : null);
-      fuente.then((src) => src ? createImageBitmap(src, r.x * f, r.y * f, r.w * f, r.h * f, { resizeWidth: j.ancho, resizeHeight: j.alto, resizeQuality: "high" }) : null)
+      fuente.then((src) => !src ? null
+        : obreros && src instanceof Blob ? obreros(src, r.x * f, r.y * f, r.w * f, r.h * f, j.ancho, j.alto)
+        : createImageBitmap(src, r.x * f, r.y * f, r.w * f, r.h * f, { resizeWidth: j.ancho, resizeHeight: j.alto, resizeQuality: "high" }))
         .then((bmp) => {
           if (!bmp) { j.cola.push(i); return; }
           if (juegos.get(j.sec) === j) { j.bmps[i] = bmp; j.listos++; } else bmp.close && bmp.close();
