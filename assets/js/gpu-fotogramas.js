@@ -43,7 +43,7 @@ void main() { vec2 t = vec2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5); uv = fuente.x
   const fs = `#version 300 es
 precision highp float; precision mediump sampler2DArray;
 uniform sampler2DArray t; uniform float capa; uniform vec2 paso; in vec2 uv; out vec4 color;
-vec4 tomar(vec2 q) { vec4 c = texture(t, vec3(q, capa)); return vec4(c.rgb * c.a, c.a); }
+vec4 tomar(vec2 q) { return texture(t, vec3(q, capa)); }   // los fotogramas vienen premultiplicados (sin halo en los bordes)
 void main() {
   // al reducir, cuatro muestras repartidas en el área de cada píxel (evita bordes dentados y parpadeo)
   if (paso.x > 0.0) color = 0.25 * (tomar(uv + vec2(-paso.x, -paso.y)) + tomar(uv + vec2(paso.x, -paso.y)) + tomar(uv + vec2(-paso.x, paso.y)) + tomar(uv + vec2(paso.x, paso.y)));
@@ -152,8 +152,9 @@ void main() {
     // nombre: identificador del visor (su carpeta); url: el KTX2 para este equipo
     registrar(nombre, urls) {
       if (fallo || juegos.has(nombre) || !urls) return;
-      const lista = tactil ? urls.movil : urls.escritorio;
-      if (!lista || !lista.length) return;
+      // (?v=: versión de las texturas; cambia cuando se vuelven a generar, para no usar las guardadas en caché)
+      const lista = (tactil ? urls.movil : urls.escritorio || []).map((u) => u + "?v=2");
+      if (!lista.length) return;
       const j = { urls: lista, bytes: null, avance: 0, tex: null, listo: false, preparando: false, uso: 0, orden: orden++, subidas: 0 };
       juegos.set(nombre, j);
       descargar(j).then(() => { if (j.orden < CUPO || j.pedido) preparar(j); }).catch((e) => { console.warn(e); j.avance = 1; j.bytes = null; j.roto = true; });
