@@ -137,6 +137,7 @@
       this.n = this.op.cantidad;
       this.pos = this.op.inicio;
       this.vel = 0;
+      this.sentido = 1;   // el giro automático sigue la dirección del último arrastre (1: la de siempre)
       this.zoom = 1;
       this.foco = { x: 0.5, y: 0.45 };
       this.imgs = new Array(this.n);
@@ -399,6 +400,8 @@
 
       const soltar = () => {
         if (!arrastre) return;
+        const d = this.pos - arrastre.pos, base = this.op.invertir ? 1 : -1;
+        if (Math.abs(d) >= 1) this.sentido = Math.sign(d) === base ? 1 : -1;
         arrastre = null;
         this.raiz.classList.remove("arrastrando");
         this.interactuar();
@@ -542,7 +545,7 @@
           this.fundir = true;
           this.sucio = true;
         } else if (!arrastrando && this.autoActivo && quieto && (this.cargadas === this.n || (this.soloGPU && this.gpuListo)) && this.zoom <= 1.02) {   // con zoom no gira solo
-          this.pos += this.op.velocidadAuto * dt * (this.op.invertir ? 1 : -1);
+          this.pos += this.op.velocidadAuto * dt * (this.op.invertir ? 1 : -1) * this.sentido;
           this.fundir = true;
           this.sucio = true;
         } else if (!arrastrando) {

@@ -172,10 +172,13 @@
 
   // ---------- Giro: automático, con arrastre e inercia ----------
   let angulo = CONFIG.giro.inicio, vel = 0, arrastrando = false, ultimoX = 0, ultimoT = 0, soltado = -1e9;
+  // sentido del giro automático: sigue la dirección en que se arrastró por última vez
+  let sentido = 1, anguloAlTomar = angulo;
+  const fijarSentido = () => { const d = angulo - anguloAlTomar; if (Math.abs(d) >= 1) sentido = Math.sign(d); };
   const pista = $("ps-pista");
   lienzo.addEventListener("pointerdown", (e) => {
     if (pista) pista.classList.add("ps__pista--oculta");   // como en el visor publicado: tras el primer arrastre se oculta
-    arrastrando = true; ultimoX = e.clientX; ultimoT = performance.now(); vel = 0;
+    arrastrando = true; ultimoX = e.clientX; ultimoT = performance.now(); vel = 0; anguloAlTomar = angulo;
     lienzo.setPointerCapture(e.pointerId); lienzo.classList.add("ps__lienzo--arrastrando");
   });
   lienzo.addEventListener("pointermove", (e) => {
@@ -186,7 +189,7 @@
     vel = df / Math.max(8, ahora - ultimoT);
     ultimoX = e.clientX; ultimoT = ahora;
   });
-  const soltar = () => { if (!arrastrando) return; arrastrando = false; soltado = performance.now(); lienzo.classList.remove("ps__lienzo--arrastrando"); };
+  const soltar = () => { if (!arrastrando) return; arrastrando = false; soltado = performance.now(); fijarSentido(); lienzo.classList.remove("ps__lienzo--arrastrando"); };
   lienzo.addEventListener("pointerup", soltar);
   lienzo.addEventListener("pointercancel", soltar);
 
@@ -607,7 +610,7 @@
         const vuelta = reducido ? 0 : clamp((ahora - soltado - 400) / 900, 0, 1);
         const refrescos = Math.max(1, Math.round(dt / refresco));   // si se perdió un refresco, se cuenta igual
         acumulado += refrescos * vuelta / porFotograma;
-        while (acumulado >= 1) { angulo += 1; acumulado -= 1; }
+        while (acumulado >= 1) { angulo += sentido; acumulado -= 1; }
       }
       // cámara hacia la sección actual; al llegar se fija exacta y se usan las copias de esa sección
       const s = S[paso];
@@ -793,7 +796,7 @@ void main() {
           const dx = Math.abs(e.clientX - inicioX), dy = Math.abs(e.clientY - inicioY);
           if (dy > 8 && dy >= dx) { pendiente = false; return; }          // es scroll
           if (dx > 10 && dx > dy * 1.3) {                                  // es giro
-            pendiente = false; arrastrando = true; x0 = e.clientX; t0 = performance.now(); vel = 0;
+            pendiente = false; arrastrando = true; x0 = e.clientX; t0 = performance.now(); vel = 0; anguloAlTomar = angulo;
             if (pista) pista.classList.add("ps__pista--oculta");
             try { cv.setPointerCapture(e.pointerId); } catch (_) {}
           }
@@ -803,7 +806,7 @@ void main() {
         const ahora = performance.now(), df = -(e.clientX - x0) / CONFIG.giro.sensibilidad;
         angulo += df; vel = df / Math.max(8, ahora - t0); x0 = e.clientX; t0 = ahora;
       });
-      const soltarGL = () => { pendiente = false; if (arrastrando) { arrastrando = false; soltado = performance.now(); } };
+      const soltarGL = () => { pendiente = false; if (arrastrando) { arrastrando = false; soltado = performance.now(); fijarSentido(); } };
       cv.addEventListener("pointerup", soltarGL); cv.addEventListener("pointercancel", soltarGL);
 
       let anterior = seccionActual(), actualSec = anterior, dibujado = "", antesG = performance.now();
@@ -822,7 +825,7 @@ void main() {
             vel *= Math.pow(0.95, dt / 16); angulo += vel * dt;
             const vuelta = reducido ? 0 : clamp((ahora - soltado - 400) / 900, 0, 1);
             acumulado += Math.max(1, Math.round(dt / refresco)) * vuelta / porFotograma;
-            while (acumulado >= 1) { angulo += 1; acumulado -= 1; }
+            while (acumulado >= 1) { angulo += sentido; acumulado -= 1; }
           }
           actual = idx(angulo);
           // la cámara viaja hacia la sección actual con la misma suavidad que en escritorio
