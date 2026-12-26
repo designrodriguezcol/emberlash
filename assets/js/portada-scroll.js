@@ -22,6 +22,19 @@
       escalaAlta: 2,             // cuántas veces más grandes son los de la carpeta alta
       ampliacionMax: 1           // zoom máximo: 1 = nunca se amplía un píxel del fotograma en alta (no se pixela)
     },
+    // Celular: fotogramas ya recortados y del tamaño justo para cada sección (sacados de los de alta), más
+    // un juego liviano para el viaje de la cámara. Así el teléfono no tiene que procesar imágenes grandes.
+    // Cada recorte dice qué parte del fotograma (px de 1348 × 1800) contiene, en el orden de las secciones.
+    movil: {
+      carpeta: "visores/render-final/movil/",   // s0 … s4 y viaje
+      recortes: [
+        { x: 295, y: 0, w: 756, h: 1616 },
+        { x: 546, y: 119, w: 268, h: 577 },
+        { x: 452, y: 79, w: 442, h: 965 },
+        { x: 445, y: 261, w: 456, h: 999 },
+        { x: 389, y: 450, w: 561, h: 1234 }
+      ]
+    },
     // Giro continuo: la misma velocidad del visor publicado (fotogramas por milisegundo: una vuelta ≈ 3,75 s)
     giro: { inicio: 70, velocidad: 0.032, sensibilidad: 3 /* píxeles de arrastre por fotograma */ },
     // Ancho máximo de la composición: en pantallas más anchas, textos y modelo se quedan dentro de 1920 px
@@ -78,9 +91,11 @@
     // en celular basta con la portada y el viaje; la primera sección se prepara apenas se entra
     const secs = tactil ? [0] : [0, 1];
     const c = (secs.reduce((a, k) => a + ((juegos.get(k) || { listos: 0 }).listos / N), 0) + viaje.listos / N) / (secs.length + 1);
-    return (cargados / N) * 0.3 + (tactil ? 0.3 : (altaListas / N) * 0.3) + c * 0.4;
+    if (tactil) return c;
+    return (cargados / N) * 0.3 + (altaListas / N) * 0.3 + c * 0.4;
   } };
   (function cargarNormales() {
+    if (tactil) return;   // en celular se usan las versiones recortadas (ver "movil"); los normales solo si hacen falta
     const orden = []; for (let d = 0; d < N; d++) orden.push(idx(CONFIG.giro.inicio + d));
     let enCurso = 0, pos = 0;
     const terminado = () => {
@@ -104,6 +119,9 @@
     siguiente();
     if (!tactil) { let k = 0; const mas = () => { if (k < N) pedirAlta(idx(CONFIG.giro.inicio + k++)).then(mas); }; mas(); mas(); mas(); }
   })();
+  // Archivo comprimido de cualquier fotograma, una sola descarga por dirección
+  const archivos = new Map();
+  const archivo = (url) => { if (!archivos.has(url)) archivos.set(url, fetch(url).then((r) => r.ok ? r.blob() : null).catch(() => null)); return archivos.get(url); };
   // Fotogramas en alta: se descargan comprimidos (livianos) una vez llegan los normales
   function pedirAlta(i) {
     if (altaPedida[i]) return Promise.resolve(altaBlob[i]); altaPedida[i] = true;
@@ -198,8 +216,11 @@
     const x0 = clamp(-g.ox / g.esc - m, 0, F.ancho), y0 = clamp(-g.oy / g.esc - m, 0, F.alto);
     const x1 = clamp((W - g.ox) / g.esc + m, 0, F.ancho), y1 = clamp((H - g.oy) / g.esc + m, 0, F.alto);
     const escala = g.esc * dpr;
-    j = { sec, clave, bmps: new Array(N), listos: 0, cola: [], alta: escala > 1.05 && !tactil,
-          rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+    // en celular, si el recorte preparado cubre lo que se ve, se usa tal cual
+    const rc = tactil && CONFIG.movil.recortes[sec];
+    const movil = !!rc && x0 >= rc.x - 2 && y0 >= rc.y - 2 && x1 <= rc.x + rc.w + 2 && y1 <= rc.y + rc.h + 2;
+    j = { sec, clave, bmps: new Array(N), listos: 0, cola: [], alta: escala > 1.05 && !tactil, movil,
+          rect: movil ? { x: rc.x, y: rc.y, w: rc.w, h: rc.h } : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
           ancho: Math.max(1, Math.round((x1 - x0) * escala)), alto: Math.max(1, Math.round((y1 - y0) * escala)) };
     for (let d = 0; d < N; d++) j.cola.push(idx(angulo + d));
     juegos.set(sec, j);
@@ -233,7 +254,8 @@
       if (j === viaje) {
         const i = viaje.cola.shift(); enCurso++;
         const clave = viaje.clave, e = viaje.escala;
-        (listo[i] ? createImageBitmap(normal[i], { resizeWidth: Math.round(F.ancho * e), resizeHeight: Math.round(F.alto * e), resizeQuality: "high" }) : Promise.resolve(null))
+        (tactil ? archivo(CONFIG.movil.carpeta + "viaje/0_" + i + "." + F.ext).then((b) => b ? createImageBitmap(b) : null)
+          : listo[i] ? createImageBitmap(normal[i], { resizeWidth: Math.round(F.ancho * e), resizeHeight: Math.round(F.alto * e), resizeQuality: "high" }) : Promise.resolve(null))
           .then((bmp) => {
             if (!bmp) { viaje.cola.push(i); return; }
             if (viaje.clave === clave) { viaje.bmps[i] = bmp; viaje.listos++; } else bmp.close && bmp.close();
@@ -243,8 +265,12 @@
         continue;
       }
       const i = j.cola.shift(), f = j.alta ? F.escalaAlta : 1, r = j.rect; enCurso++;
-      const fuente = j.alta ? pedirAlta(i) : Promise.resolve(listo[i] ? normal[i] : null);
-      fuente.then((src) => src ? createImageBitmap(src, r.x * f, r.y * f, r.w * f, r.h * f, { resizeWidth: j.ancho, resizeHeight: j.alto, resizeQuality: "high" }) : null)
+      const fuente = j.movil ? archivo(CONFIG.movil.carpeta + "s" + j.sec + "/0_" + i + "." + F.ext)
+        : j.alta ? pedirAlta(i)
+        : tactil ? archivo(F.normal + "0_" + i + "." + F.ext)   // celular sin recorte que sirva (p. ej. acostado)
+        : Promise.resolve(listo[i] ? normal[i] : null);
+      fuente.then((src) => !src ? null : j.movil ? createImageBitmap(src)   // ya viene recortado y del tamaño justo
+          : createImageBitmap(src, r.x * f, r.y * f, r.w * f, r.h * f, { resizeWidth: j.ancho, resizeHeight: j.alto, resizeQuality: "high" }))
         .then((bmp) => {
           if (!bmp) { j.cola.push(i); return; }
           if (juegos.get(j.sec) === j) { j.bmps[i] = bmp; j.listos++; } else bmp.close && bmp.close();
@@ -319,7 +345,8 @@
     gs.addColorStop(0, "rgba(0,0,0,0.65)"); gs.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = gs; ctx.beginPath(); ctx.arc(0, 0, 260 * esc, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     actual = idx(angulo);
-    const j = juegos.get(paso), copia = asentada && j && j.bmps[actual], r = j && j.rect;
+    // las copias de una sección se usan solo cuando están las 120: mezclar nítidas y livianas se ve a saltos
+    const j = juegos.get(paso), copia = asentada && j && j.listos >= N && j.bmps[actual], r = j && j.rect;
     if (copia) {   // encuadre quieto: la copia lista, píxel por píxel
       ctx.drawImage(copia, g.ox + r.x * esc, g.oy + r.y * esc, r.w * esc, r.h * esc);
       return;
@@ -465,10 +492,11 @@
       camQuieta = asentada;
       // en celular solo se redibuja cuando cambia el fotograma, la cámara se mueve o hay arrastre:
       // la mitad de trabajo para la tarjeta gráfica del teléfono (el fondo ondula al mismo ritmo del giro)
-      const clave = idx(angulo) * 2 + (asentada ? 1 : 0);
-      if (!tactil || !asentada || !asentadaAntes || arrastrando || clave !== pintado || !juegos.get(paso)?.bmps[idx(angulo)]) { pintar(asentada); pintado = clave; }
+      const completa = (juegos.get(paso)?.listos || 0) >= N;
+      const clave = idx(angulo) * 4 + (asentada ? 2 : 0) + (completa ? 1 : 0);
+      if (!tactil || !asentada || !asentadaAntes || arrastrando || clave !== pintado) { pintar(asentada); pintado = clave; }
     }
-    if (cargados >= N) prepararCopias(seccionActual());   // también durante la pantalla de carga
+    if (tactil || cargados >= N) prepararCopias(seccionActual());   // también durante la pantalla de carga
     requestAnimationFrame(cuadro);
   }
   requestAnimationFrame(cuadro);
