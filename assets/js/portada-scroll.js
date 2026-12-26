@@ -112,12 +112,16 @@
 
   // ---------- Medidas ----------
   const lienzo = $("ps-lienzo"), ctx = lienzo.getContext("2d"), fijo = seccion.querySelector(".ps__fijo");
-  let W = 0, H = 0, dpr = 1, arriba = 0;
+  let W = 0, H = 0, dpr = 0, arriba = 0, pintado = -1;
   function medir() {
     // en celulares se dibuja a menor densidad: las copias de los 120 fotogramas cuidan la memoria
-    dpr = Math.min(devicePixelRatio || 1, tactil ? 1 : 2); W = fijo.clientWidth; H = fijo.clientHeight;
-    arriba = document.querySelector(".barra")?.offsetHeight || 0;   // la barra fija tapa la parte de arriba
-    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+    const nDpr = Math.min(devicePixelRatio || 1, tactil ? 1 : 2), nW = fijo.clientWidth, nH = fijo.clientHeight;
+    const nArriba = document.querySelector(".barra")?.offsetHeight || 0;   // la barra fija tapa la parte de arriba
+    // En el celular, la barra de direcciones aparece y se esconde al hacer scroll y eso dispara "resize"
+    // aunque la portada no cambie de tamaño: solo se rehace todo si el tamaño cambió de verdad.
+    if (nDpr === dpr && nW === W && nH === H && nArriba === arriba) return;
+    dpr = nDpr; W = nW; H = nH; arriba = nArriba;
+    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr); pintado = -1;
     juegos.forEach((j) => j.bmps.forEach((b) => b && b.close && b.close())); juegos.clear();   // al cambiar el tamaño se rehacen
     viaje.bmps.forEach((b) => b && b.close && b.close()); viaje.bmps = new Array(N); viaje.listos = 0; viaje.clave = "";
   }
@@ -420,7 +424,7 @@
   });
 
   // ---------- Bucle ----------
-  let antes = performance.now();
+  let antes = performance.now(), camQuieta = false;
   // Frecuencia de la pantalla: se mide con los últimos cuadros y de ahí sale cada cuántos refrescos
   // cambia el fotograma, lo más cerca posible de la velocidad del visor publicado
   let refresco = 1000 / 60, porFotograma = 2, acumulado = 0;
@@ -455,9 +459,14 @@
       const s = S[paso], k = reducido ? 1 : 1 - Math.exp(-dt / (CONFIG.viaje / 4));
       cam.cx += (s.cx - cam.cx) * k; cam.cy += (s.cy - cam.cy) * k;
       cam.lv += (Math.log(s.vh) - cam.lv) * k; cam.x += (s.x - cam.x) * k;
+      const asentadaAntes = camQuieta;
       const asentada = Math.abs(s.cx - cam.cx) < 0.3 && Math.abs(s.cy - cam.cy) < 0.3 && Math.abs(Math.log(s.vh) - cam.lv) < 0.002 && Math.abs(s.x - cam.x) < 0.0008;
       if (asentada) Object.assign(cam, { cx: s.cx, cy: s.cy, lv: Math.log(s.vh), x: s.x });
-      pintar(asentada);
+      camQuieta = asentada;
+      // en celular solo se redibuja cuando cambia el fotograma, la cámara se mueve o hay arrastre:
+      // la mitad de trabajo para la tarjeta gráfica del teléfono (el fondo ondula al mismo ritmo del giro)
+      const clave = idx(angulo) * 2 + (asentada ? 1 : 0);
+      if (!tactil || !asentada || !asentadaAntes || arrastrando || clave !== pintado || !juegos.get(paso)?.bmps[idx(angulo)]) { pintar(asentada); pintado = clave; }
     }
     if (cargados >= N) prepararCopias(seccionActual());   // también durante la pantalla de carga
     requestAnimationFrame(cuadro);

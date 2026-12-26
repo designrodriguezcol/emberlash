@@ -124,3 +124,10 @@ html.con-ps { scroll-snap-type: y proximity; }
   .ps .ps__pista { bottom: auto; top: 86px; }   /* en celular, arriba: abajo están los textos */
 }
 @media (prefers-reduced-motion: reduce) { .ps .ps__pista.ps--visible { animation: none; } }
+
+/* En pantallas táctiles, sin desenfoque de fondo sobre la portada animada: el desenfoque en vivo encima de un
+   lienzo que cambia en cada cuadro es muy costoso para la tarjeta gráfica del teléfono */
+@media (hover: none), (pointer: coarse) {
+  .barra.con-fondo { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8, 8, 10, 0.94); }
+  .ps .ps__pista { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(12, 12, 14, 0.88); }
+}
